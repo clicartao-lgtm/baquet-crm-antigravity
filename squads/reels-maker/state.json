@@ -1,0 +1,40 @@
+{
+  "squad": "reels-maker",
+  "status": "running",
+  "step": {
+    "current": 5,
+    "total": 5,
+    "label": "step-05-aprovar-publicacao.md"
+  },
+  "agents": [
+    {
+      "id": "renato-roteiro",
+      "name": "Renato Roteiro",
+      "icon": "✍️",
+      "status": "done",
+      "desk": { "col": 1, "row": 1 }
+    },
+    {
+      "id": "eduardo-edicao",
+      "name": "Eduardo Edição",
+      "icon": "✂️",
+      "status": "done",
+      "desk": { "col": 2, "row": 1 }
+    },
+    {
+      "id": "tatiana-triagem",
+      "name": "Tatiana Triagem",
+      "icon": "🔎",
+      "status": "done",
+      "desk": { "col": 3, "row": 1 }
+    }
+  ],
+  "handoff": {
+    "from": "tatiana-triagem",
+    "to": "user",
+    "message": "Reels aprovado em controle de qualidade. Aguardando aprovação final para disparo.",
+    "completedAt": "2026-04-09T20:00:50Z"
+  },
+  "startedAt": "2026-04-09T19:43:55Z",
+  "updatedAt": "2026-04-09T20:00:50Z"
+}

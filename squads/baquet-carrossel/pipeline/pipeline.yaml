@@ -1,0 +1,12 @@
+id: baquet-carrossel
+name: "Biofilia Carrosséis"
+
+checkpoints:
+  - step-03-checkpoint.md
+  - step-04-checkpoint-postagem.md
+
+steps:
+  - step-01-pesquisar-tema.md
+  - step-02-aplicar-canva.md
+  - step-03-checkpoint.md
+  - step-04-checkpoint-postagem.md

@@ -1,0 +1,30 @@
+{
+  "manifest_version": 3,
+  "name": "Baquet CRM - Importador WhatsApp",
+  "version": "5.0.0",
+  "description": "Envia contatos do WhatsApp Web diretamente para o Baquet CRM Kanban.",
+  "permissions": [
+    "storage",
+    "scripting",
+    "tabs"
+  ],
+  "host_permissions": [
+    "https://web.whatsapp.com/*",
+    "https://script.google.com/*",
+    "https://script.googleusercontent.com/*",
+    "https://baquet-crm-pwa.vercel.app/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": ["https://web.whatsapp.com/*"],
+      "js": ["content.js"],
+      "css": ["style.css"]
+    }
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Baquet CRM"
+  }
+}

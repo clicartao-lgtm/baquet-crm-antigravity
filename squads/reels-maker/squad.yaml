@@ -1,0 +1,16 @@
+id: reels-maker
+name: "Reels de Instalação (Finalizador)"
+description: "Apenas finalização. Recebe um vídeo seu editado, escreve a legenda persuasiva, aprova o controle de qualidade e a publica no feed."
+
+pipeline:
+  entry: "pipeline/pipeline.yaml"
+
+skills:
+  - instagram-publisher
+
+data:
+  - pipeline/data/research-brief.md
+  - pipeline/data/domain-framework.md
+  - pipeline/data/quality-criteria.md
+  - pipeline/data/anti-patterns.md
+  - pipeline/data/tone-of-voice.md

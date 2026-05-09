@@ -1,0 +1,16 @@
+---
+task: "Estruturar Slides Canva"
+order: 1
+input: |
+  - conteudo: Outline do Paulo com dicas biofílicas.
+output: |
+  - slide_1_capa: ...
+  - slide_2_problema: ...
+  - slide_3_solucao: ...
+  - slide_4_dica: ...
+  - slide_5_cta: ...
+---
+# Estruturas do Carrossel
+Com a pesquisa feita, você deve orientar visualmente ambos os testes A/B na tela para que o usuário escolha.
+Slide 1: Capa impacto
+Slide 5: CTA de salvar e enviar.

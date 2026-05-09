@@ -1,0 +1,11 @@
+id: baquet-carrossel
+name: "Fábrica Educativa de Carrosséis"
+description: "Squad autônomo focado em pesquisar tendências botânicas (web), estruturar conteúdos educativos sobre biofilia, montar 5 a 6 lâminas automáticas no Canva e postar no Instagram."
+
+pipeline:
+  entry: "pipeline/pipeline.yaml"
+
+skills:
+  - web_search
+  - canva
+  - instagram-publisher

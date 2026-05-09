@@ -1,0 +1,10 @@
+id: reels-maker
+name: "Reels Finalização"
+
+checkpoints:
+  - step-03-checkpoint.md
+
+steps:
+  - step-01-redigir-legenda.md
+  - step-02-revisar-qualidade.md
+  - step-03-checkpoint.md

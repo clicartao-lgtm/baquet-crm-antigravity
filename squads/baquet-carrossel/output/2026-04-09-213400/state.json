@@ -1,0 +1,23 @@
+{
+  "squad": "baquet-carrossel",
+  "status": "completed",
+  "step": {
+    "current": 3,
+    "total": 3,
+    "label": "step-03-checkpoint.md"
+  },
+  "agents": [
+    { "id": "paulo-pesquisa", "name": "Paulo Pesquisa", "icon": "👨‍💻", "status": "done", "desk": { "col": 1, "row": 1 } },
+    { "id": "celia-carrossel", "name": "Célia Carrossel", "icon": "🎨", "status": "done", "desk": { "col": 2, "row": 1 } },
+    { "id": "tatiana-triagem", "name": "Tatiana Triagem", "icon": "🔎", "status": "done", "desk": { "col": 3, "row": 1 } }
+  ],
+  "handoff": {
+    "from": "celia-carrossel",
+    "to": "user",
+    "message": "Slides de carrosséis gerados visualmente em 2 direções para teste AB.",
+    "completedAt": "2026-04-09T21:36:10Z"
+  },
+  "startedAt": "2026-04-09T21:34:00Z",
+  "updatedAt": "2026-04-09T21:42:00Z",
+  "completedAt": "2026-04-09T21:42:00Z"
+}

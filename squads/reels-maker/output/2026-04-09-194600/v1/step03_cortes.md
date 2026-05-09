@@ -1,0 +1,22 @@
+```yaml
+video_timeline:
+  - time: "0:00 - 0:02"
+    action: "Corte seco e rápido. Fachada crua e sem vida do banco saltando imediatamente para um take estabilizado do imenso painel verde já finalizado com as folhas mexendo ao vento."
+    text_overlay: "A transformação épica"
+  - time: "0:02 - 0:03"
+    action: "Câmera afasta (Zoom-out suave) para estabelecer o local e mostrar o banco inteiro no fundo."
+    text_overlay: "Da área externa do Paraná Banco"
+  - time: "0:03 - 0:06"
+    action: "Takes extremamente focados da equipe firmando as mudas de Samambaia, Peperômia e Aspargo na estrutura das paredes. Mãos profissionais com cuidado."
+    text_overlay: "O segredo de um jardim externo"
+  - time: "0:06 - 0:08"
+    action: "Close-up nas plantas escuras e bem umidificadas, capturando perfeitamente as texturas sem pegar a luz direta do sol."
+    text_overlay: "mesmo sem sol direto"
+  - time: "0:08 - 0:11"
+    action: "Câmera em movimento panorâmico deslizando pelo paredão verde pronto. Revela luxuosidade."
+    text_overlay: "Que plantas são essas?"
+  - time: "0:11 - 0:13"
+    action: "Corte para tela escurecida gradativamente com o logotipo requintado da Baquet."
+    text_overlay: "Aprenda na legenda"
+canva_orientation: "Capa do Reel: Utilizar uma foto final ampla do banco com a parede verde ao fundo. Colocar um retângulo escuro com 40% de opacidade no meio para dar leitura. Letreiro em caixa alta e fonte sem serifa: 'O SEGREDO DA FACHADA VIVA'. Logo Baquet mínimo no rodapé."
+```
