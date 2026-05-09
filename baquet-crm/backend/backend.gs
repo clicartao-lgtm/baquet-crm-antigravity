@@ -35,7 +35,10 @@ function doOptions(e) {
 // Verificar duplicidade — retorna { isDuplicate, existingId }
 // ==========================================
 function normalizePhoneDigits_(tel) {
-  return (tel || '').toString().replace(/\D/g, '');
+  if (!tel) return '';
+  var s = tel.toString().replace(/\D/g, '');
+  // Se for Brasil e tiver DDI 55, opcionalmente remover para facilitar comparação interna
+  return s;
 }
 
 function phonesMatchDuplicate_(a, b) {
@@ -98,11 +101,15 @@ function doGet(e) {
       const tel = e.parameter.telefone || '';
       if (!tel) return buildErrorResponse('Telefone obrigatório');
       
+      console.log('Buscando lead por telefone:', tel);
+      
       const dataRows = sheet.getDataRange().getValues();
       const headers = dataRows[0];
       
       for (let i = 1; i < dataRows.length; i++) {
-        if (phonesMatchDuplicate_(tel, dataRows[i][3])) {
+        var sheetTel = dataRows[i][3];
+        if (phonesMatchDuplicate_(tel, sheetTel)) {
+          console.log('Lead encontrado na linha:', i + 1);
           let lead = {};
           for (let j = 0; j < headers.length; j++) {
             let key = headers[j].toString().toLowerCase().trim();
@@ -115,6 +122,7 @@ function doGet(e) {
           return buildSuccessResponse(lead);
         }
       }
+      console.warn('Lead não encontrado para o telefone:', tel);
       return buildErrorResponse('Lead não encontrado', { not_found: true });
     }
 
@@ -235,6 +243,59 @@ function doPost(e) {
         }
       }
       return buildErrorResponse('Lead não encontrado');
+    }
+
+    if (action === 'get_by_phone') {
+      const tel = postData.telefone || '';
+      if (!tel) return buildErrorResponse('Telefone obrigatório');
+      
+      console.log('Buscando lead por telefone (POST):', tel);
+      
+      const dataRows = sheet.getDataRange().getValues();
+      const headers = dataRows[0];
+      
+      for (let i = 1; i < dataRows.length; i++) {
+        var sheetTel = dataRows[i][3];
+        if (phonesMatchDuplicate_(tel, sheetTel)) {
+          console.log('Lead encontrado na linha:', i + 1);
+          let lead = {};
+          for (let j = 0; j < headers.length; j++) {
+            let key = headers[j].toString().toLowerCase().trim();
+            let val = dataRows[i][j];
+            if (val instanceof Date) {
+              val = Utilities.formatDate(val, Session.getScriptTimeZone(), 'yyyy-MM-dd');
+            }
+            lead[key] = val;
+          }
+          return buildSuccessResponse(lead);
+        }
+      }
+      console.warn('Lead não encontrado para o telefone:', tel);
+      return buildErrorResponse('Lead não encontrado', { not_found: true });
+    }
+
+    if (action === 'get_by_id') {
+      const id = postData.id || '';
+      if (!id) return buildErrorResponse('ID obrigatório');
+      
+      const dataRows = sheet.getDataRange().getValues();
+      const headers = dataRows[0];
+      
+      for (let i = 1; i < dataRows.length; i++) {
+        if (dataRows[i][0] === id) {
+          let lead = {};
+          for (let j = 0; j < headers.length; j++) {
+            let key = headers[j].toString().toLowerCase().trim();
+            let val = dataRows[i][j];
+            if (val instanceof Date) {
+              val = Utilities.formatDate(val, Session.getScriptTimeZone(), 'yyyy-MM-dd');
+            }
+            lead[key] = val;
+          }
+          return buildSuccessResponse(lead);
+        }
+      }
+      return buildErrorResponse('Lead não encontrado', { not_found: true });
     }
 
     return buildErrorResponse('Ação inválida.');

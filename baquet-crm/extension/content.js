@@ -171,48 +171,83 @@ function extractPhoneFromRightDrawer() {
 
 function guessInitialPhoneAndName() {
     let phone = '';
-    let name = 'Desconhecido';
+    let name = '';
     
-    // 1. Título do Chat / Header
-    const nameEl = document.querySelector('#main header span[dir="auto"]') || 
-                   document.querySelector('[data-testid="conversation-info-header"] span[dir="auto"]');
-    if (nameEl) {
-        name = nameEl.innerText.trim();
-    }
-
-    // 2. Busca Cirúrgica por JID (@c.us) no Cabeçalho do Chat
-    const mainHeader = document.querySelector('#main header') || document.querySelector('[data-testid="conversation-info-header"]');
-    if (mainHeader) {
-        const imgContainer = mainHeader.querySelector('div[role="button"]');
-        const possibleJid = imgContainer?.getAttribute('data-id') || mainHeader.getAttribute('data-id');
+    // ESTRATÉGIA 1: Foco Absoluto no Painel Lateral Direito (Dados do Contato)
+    const drawer = document.querySelector('[data-testid="contact-info-drawer"]') || 
+                   document.querySelector('[data-testid="drawer-right"]') ||
+                   document.querySelector('section[role="region"]');
+    
+    if (drawer) {
+        log('debug', 'Painel lateral encontrado. Buscando dados...');
         
-        if (possibleJid && possibleJid.includes('@c.us')) {
-            phone = digitsOnly(possibleJid.split('@')[0]);
-            log('info', `JID detectado no cabeçalho: ${phone}`);
+        // 1.1 Buscar Telefone no Painel
+        let copyables = drawer.querySelectorAll('[data-copyable-text], .copyable-text');
+        for (let el of copyables) {
+            let text = el.getAttribute('data-copyable-text') || el.innerText || '';
+            let d = digitsOnly(text);
+            if (d.length >= 10 && d.length <= 15) {
+                phone = '+' + d;
+                break;
+            }
+        }
+
+        // 1.1b Fallback agressivo com regex caso as classes sumam
+        if (!phone) {
+            let rawText = drawer.innerText || '';
+            let matches = rawText.match(/\+?(\d[\s\-\(\)]?){8,18}/g);
+            if (matches) {
+                matches.forEach(m => {
+                    let d = digitsOnly(m);
+                    if (d.length >= 10 && d.length <= 15 && (!phone || (m.includes('+') && d.length > phone.length))) {
+                        phone = '+' + d;
+                    }
+                });
+            }
+        }
+        
+        // 1.2 Buscar Nome no Painel (ignorar o próprio telefone)
+        // O WhatsApp moderno usa span[dir="auto"] e h2 para nomes.
+        const nameEls = drawer.querySelectorAll('h2, span[dir="auto"].copyable-text, h2 span[dir="auto"]');
+        for (let el of nameEls) {
+            const t = el.innerText.trim();
+            // Ignorar textos inúteis ou o próprio telefone
+            if (t && t.length > 1 && !/^\+?\d/.test(t) && !t.includes('Dados do') && !t.includes('Grupo')) {
+                name = t;
+                log('debug', `Nome via Drawer: ${name}`);
+                break;
+            }
         }
     }
 
-    // 3. Fallback: Painel Lateral Direito (Muito confiável)
-    if (!phone) {
-        phone = extractPhoneFromRightDrawer();
-    }
-
-    // 4. Se o nome parece um telefone e ainda não temos o telefone, extrair dele
-    if (!phone && /^\+?\d/.test(name)) {
-        phone = digitsOnly(name);
-    }
-
-    // 5. Se o nome é igual ao telefone (ou parece um telefone), resetar para "Novo Lead"
-    if (phone && (name.includes(phone) || /^\+?\d{10,}/.test(name.replace(/\D/g, '')))) {
-        // Tenta pegar um nome real no painel lateral se disponível
-        const panelName = document.querySelector('section h2 span[dir="auto"], section h2, [data-testid="contact-info-drawer"] h2')?.innerText?.trim();
-        if (panelName && !/^\+?\d/.test(panelName)) {
-            name = panelName;
-        } else {
-            name = 'Sem Nome (Novo Lead)';
+    // ESTRATÉGIA 2: Fallback para o Cabeçalho Principal (apenas se o painel lateral estiver ausente ou falhar)
+    if (!phone || !name) {
+        const mainHeader = document.querySelector('#main header') || document.querySelector('[data-testid="conversation-info-header"]');
+        if (mainHeader) {
+            // Busca nome
+            if (!name) {
+                const nameEl = mainHeader.querySelector('span[dir="auto"]');
+                const t = nameEl?.innerText?.trim();
+                if (t && !/^\+?\d/.test(t)) {
+                    name = t;
+                    log('debug', `Nome via Header: ${name}`);
+                }
+            }
+            
+            // Busca telefone via imagem (JID)
+            if (!phone) {
+                const imgContainer = mainHeader.querySelector('div[role="button"]');
+                const possibleJid = imgContainer?.getAttribute('data-id') || mainHeader.getAttribute('data-id');
+                if (possibleJid && (possibleJid.includes('@c.us') || possibleJid.includes('@s.whatsapp.net'))) {
+                    phone = '+' + digitsOnly(possibleJid.split('@')[0]);
+                    log('debug', `Telefone via Header JID: ${phone}`);
+                }
+            }
         }
     }
 
+    // Normalização Final
+    if (!name) name = 'Sem Nome (Novo Lead)';
     if (phone && !phone.startsWith('+')) phone = '+' + phone;
 
     return { name, phone };
@@ -387,11 +422,10 @@ function openFullLeadModal(initialId = null) {
 
     document.body.appendChild(overlay);
 
-    // Initial Guess
-    const { name, phone } = guessInitialPhoneAndName();
-    overlay.querySelector('#baquet-inp-nome').value = name === 'Desconhecido' ? '' : name;
-    overlay.querySelector('#baquet-inp-tel').value = phone;
-
+    // Variáveis do formulário
+    const inpNome = overlay.querySelector('#baquet-inp-nome');
+    const inpTel = overlay.querySelector('#baquet-inp-tel');
+    
     // UI ELEMENTS
     const banner = overlay.querySelector('#baquet-banner');
     const loader = overlay.querySelector('#baquet-loading-overlay');
@@ -458,13 +492,13 @@ function openFullLeadModal(initialId = null) {
 
     function fetchLead(phone) {
         if (!phone) return;
-        setLoading(true, "Verificando lead...");
+        setLoading(true, "Verificando lead no CRM...");
         
         const safety = setTimeout(() => {
             if (modalState.loading) {
                 log('warn', 'Fetch timeout. Releasing UI.');
                 setLoading(false);
-                setBanner('Timeout - Usando rascunho local.', true);
+                setBanner('O servidor demorou a responder. Usando rascunho.', true);
             }
         }, modalState.safetyTimeout);
 
@@ -474,22 +508,23 @@ function openFullLeadModal(initialId = null) {
 
             if (chrome.runtime.lastError) {
                 log('error', `Runtime error: ${chrome.runtime.lastError.message}`);
-                setBanner('Erro de conexão. Tente F5.', true);
+                setBanner('Erro de conexão com a extensão.', true);
                 return;
             }
 
-            if (res?.status === 'success' && res.data) {
+            if (res && res.status === 'success' && res.data) {
                 const d = res.data;
-                // Busca o ID em qualquer variação de caixa (id, ID, Id) ou como primeiro campo
                 const leadId = d.id || d.ID || d.Id || Object.values(d)[0];
                 
-                log('info', `Lead found. ID detectado: ${leadId}`);
+                log('info', `Lead reconhecido! ID: ${leadId}`);
                 modalState.leadId = leadId;
                 
                 // Populate fields
                 const update = (id, val, isMoney = false) => {
                     const el = overlay.querySelector(id);
-                    if (el && document.activeElement !== el) el.value = isMoney ? formatToBRL(val) : (val || '');
+                    if (el && document.activeElement !== el) {
+                        el.value = isMoney ? formatToBRL(val) : (val || '');
+                    }
                 };
 
                 update('#baquet-inp-nome', d.nome);
@@ -504,18 +539,16 @@ function openFullLeadModal(initialId = null) {
                 update('#baquet-inp-lista-materiais', d.listamateriais);
                 update('#baquet-inp-imagem-referencia', d.imagemreferencia);
 
-                // Checkboxes: Serviços Orçados
                 if (d.servicos) {
-                    overlay.querySelectorAll('input[name="servico"]').forEach(cb => cb.checked = false); // Reset
+                    overlay.querySelectorAll('input[name="servico"]').forEach(cb => cb.checked = false);
                     d.servicos.split(',').forEach(s => {
                         const cb = overlay.querySelector(`input[name="servico"][value="${s.trim()}"]`);
                         if (cb) cb.checked = true;
                     });
                 }
 
-                // Checkboxes: Etiquetas
                 if (d.etiquetas) {
-                    overlay.querySelectorAll('input[name="etiqueta"]').forEach(cb => cb.checked = false); // Reset
+                    overlay.querySelectorAll('input[name="etiqueta"]').forEach(cb => cb.checked = false);
                     d.etiquetas.split(',').forEach(e => {
                         const cb = overlay.querySelector(`input[name="etiqueta"][value="${e.trim()}"]`);
                         if (cb) cb.checked = true;
@@ -529,12 +562,18 @@ function openFullLeadModal(initialId = null) {
 
                 btnCreate.classList.add('baquet-hidden');
                 btnSave.classList.remove('baquet-hidden');
-                setBanner('Lead carregado do CRM.', false);
+                setBanner(`Lead carregado: ${d.etapa || 'Sem etapa'}`, false);
             } else {
-                log('info', 'Lead not found in cloud.');
+                const errorMsg = res?.error || 'Lead não encontrado no banco.';
+                log('info', `Reconhecimento: ${errorMsg}`);
                 modalState.leadId = null;
                 btnCreate.classList.remove('baquet-hidden');
                 btnSave.classList.add('baquet-hidden');
+                
+                // Se o rascunho já preencheu algo, não sobrescrever banner com "não encontrado"
+                if (!banner.textContent.includes('Restoring local draft')) {
+                    setBanner('Novo lead detectado.', false);
+                }
             }
         });
     }
@@ -543,22 +582,39 @@ function openFullLeadModal(initialId = null) {
         const payload = readFormPayload(overlay);
         if (!digitsOnly(payload.telefone)) return alert('Telefone inválido');
         
-        setLoading(true, "Criando lead...");
+        setLoading(true, "Criando lead no banco...");
+        
+        // Timeout de segurança para a criação
+        const createTimeout = setTimeout(() => {
+            if (modalState.loading) {
+                setLoading(false);
+                setBanner('Erro: A criação do lead demorou demais. Verifique a planilha.', true);
+            }
+        }, 20000);
+
         chrome.runtime.sendMessage({ action: 'import_lead', ...payload, openCrm: overlay.querySelector('#baquet-chk-open-crm').checked }, (res) => {
+            clearTimeout(createTimeout);
             setLoading(false);
-            if (res?.ok) {
+            
+            // "duplicate" significa que o backend negou a criação, pois já existia, mas o processo deu certo!
+            if (res?.ok || res?.status === 'success' || res?.duplicate) {
                 clearLocalDraft(digitsOnly(payload.telefone));
-                setBanner('Lead criado com sucesso!', false);
-                if (res.duplicate) setBanner('Lead já existia. Atualizado.', false);
+                
+                if (res.duplicate) {
+                    setBanner('⚠️ Lead já existia na planilha. Dados atualizados.', false);
+                } else {
+                    setBanner('✅ Lead criado com sucesso!', false);
+                }
+                
                 if (!overlay.querySelector('#baquet-chk-open-crm').checked) {
                     modalState.leadId = res.id;
                     btnCreate.classList.add('baquet-hidden');
                     btnSave.classList.remove('baquet-hidden');
                 } else {
-                    overlay.remove();
+                    setTimeout(() => overlay.remove(), 1500);
                 }
             } else {
-                setBanner(res?.error || 'Erro ao criar', true);
+                setBanner(res?.error || 'Falha ao criar lead. Verifique sua conexão.', true);
             }
         });
     };
@@ -577,11 +633,32 @@ function openFullLeadModal(initialId = null) {
         });
     };
 
-    // STARTUP
-    if (phone) {
-        restoreLocalDraft(phone, overlay);
-        fetchLead(phone);
+    // STARTUP COM RETRY AUTOMÁTICO PARA LAZY LOAD DO WHATSAPP
+    let attempts = 0;
+    const maxAttempts = 4;
+    
+    function tryInitGuess() {
+        attempts++;
+        const { name, phone } = guessInitialPhoneAndName();
+        
+        if (phone) {
+            log('debug', `Dados encontrados na tentativa ${attempts}: ${phone}`);
+            inpNome.value = name === 'Sem Nome (Novo Lead)' ? '' : name;
+            inpTel.value = phone;
+            restoreLocalDraft(phone, overlay);
+            fetchLead(phone);
+        } else if (attempts < maxAttempts) {
+            log('debug', `Sem telefone na tentativa ${attempts}. Aguardando lazy load...`);
+            setTimeout(tryInitGuess, 600); // Tenta novamente
+        } else {
+            // Desistiu. Mostra vazio e deixa o usuário clicar em Ler Chat.
+            log('warn', 'Desistiu de buscar automaticamente o número.');
+            inpNome.value = '';
+            inpTel.value = '';
+        }
     }
+    
+    tryInitGuess();
 }
 
 function criarBotao() {

@@ -1,119 +1,37 @@
-# Opensquad
+# Baquet CRM & ERP - Ecossistema Integrado (v1.0)
 
-Crie squads de agentes de IA que trabalham juntos — direto do seu IDE.
+**Versão:** 1.0.0-stable
+**Data da Estabilização:** Maio de 2026
 
-## Como Usar
+Este repositório contém o ecossistema completo do **Baquet CRM**, projetado para sincronizar leads diretamente do WhatsApp Web para o Google Sheets (Backend) e posteriormente geridos no PWA Kanban.
 
-Abra esta pasta no seu IDE e digite:
+## Arquitetura Atual (v1.0)
 
-```
-/opensquad
-```
+A integração atingiu estabilidade total com fluxo bi-direcional através da seguinte arquitetura:
 
-Isso abre o menu principal. De lá você pode criar squads, executá-los e mais.
+### 1. Extensão do WhatsApp Web (`/baquet-crm/extension/`)
+* **Manifest V3:** Compatível com os padrões modernos do Chrome.
+* **Scraper Inteligente (`content.js`):** Extrai nome e telefone de forma estrita a partir do painel lateral direito ("Dados do Contato"), evitando capturas falsas de conversas ocultas. Possui *retry automático* (Lazy Load resolver) para aguardar o WhatsApp carregar os dados.
+* **Background Worker (`background.js`):** Gerencia a comunicação com a API usando o método `POST` exclusivamente, evitando os infames bloqueios de CORS e HTTP 404 em redirecionamentos.
+* **Cache Local:** Rascunhos do usuário são salvos localmente e atrelados ao número de telefone para não perder os dados preenchidos acidentalmente.
 
-Você também pode ser direto — descreva o que quer em linguagem natural:
+### 2. Backend API (Google Apps Script) (`/baquet-crm/backend/`)
+* **Base de Dados:** Google Sheets (`Leads`).
+* **Protocolo Universal POST:** O arquivo `backend.gs` foi adaptado para processar todas as interações (CRUD e Buscas) via Payload JSON no método `doPost()`. 
+* **Funções Suportadas:**
+  - `create`: Cria um novo lead na planilha, checando duplicidade inteligente (baseada nos últimos 10 dígitos do telefone).
+  - `update_data`: Atualiza um lead existente em todos os campos.
+  - `update_stage`: Move o lead no funil do Kanban.
+  - `get_by_phone`: Busca o lead via telefone. Retorna dados formatados para repovoar a extensão.
 
-```
-/opensquad crie um squad para escrever posts no LinkedIn sobre IA
-/opensquad execute o squad meu-squad
-```
+### 3. Frontend PWA (`/baquet-crm/dashboard/` ou PWA)
+* Interface Kanban em React conectada ao mesmo Backend para manipulação visual das etapas.
 
-## Criar um Squad
+## Resumo das Correções Aplicadas na v1.0
+1. **Loop de Criação ("Criando lead..." travado):** Resolvido ao parar de usar exceções (`throw`) para tratar mensagens lógicas da API (ex: "Lead não encontrado").
+2. **"Falha ao criar lead" em duplicados:** O frontend da extensão agora reconhece a mensagem de `duplicated` da API como um sucesso de atualização e exibe o aviso "Lead já existia".
+3. **Erros 404 (Busca `get_by_phone`):** As antigas rotas `GET` que o Chrome Extension Service Worker rejeitava ao seguir redirecionamentos (302) foram transformadas em chamadas seguras de `POST`.
 
-Digite `/opensquad` e escolha "Criar squad" no menu, ou seja direto:
-
-```
-/opensquad crie um squad para [o que você precisa]
-```
-
-O Arquiteto fará algumas perguntas, projetará o squad e configurará tudo automaticamente.
-
-## Executar um Squad
-
-Digite `/opensquad` e escolha "Executar squad" no menu, ou seja direto:
-
-```
-/opensquad execute o squad <nome-do-squad>
-```
-
-O squad executa automaticamente, pausando apenas nos checkpoints de decisão.
-
-## Escritório Virtual
-
-O Escritório Virtual é uma interface visual 2D que mostra seus agentes trabalhando em tempo real.
-
-**Passo 1 — Gere o dashboard** (no seu IDE):
-
-```
-/opensquad dashboard
-```
-
-**Passo 2 — Sirva localmente** (no terminal):
-
-```bash
-npx serve squads/<nome-do-squad>/dashboard
-```
-
-**Passo 3 —** Abra `http://localhost:3000` no seu navegador.
-
----
-
-# Opensquad (English)
-
-Create AI squads that work together — right from your IDE.
-
-## How to Use
-
-Open this folder in your IDE and type:
-
-```
-/opensquad
-```
-
-This opens the main menu. From there you can create squads, run them, and more.
-
-You can also be direct — describe what you want in plain language:
-
-```
-/opensquad create a squad for writing LinkedIn posts about AI
-/opensquad run my-squad
-```
-
-## Create a Squad
-
-Type `/opensquad` and choose "Create squad" from the menu, or be direct:
-
-```
-/opensquad create a squad for [what you need]
-```
-
-The Architect will ask a few questions, design the squad, and set everything up automatically.
-
-## Run a Squad
-
-Type `/opensquad` and choose "Run squad" from the menu, or be direct:
-
-```
-/opensquad run the <squad-name> squad
-```
-
-The squad runs automatically, pausing only at decision checkpoints.
-
-## Virtual Office
-
-The Virtual Office is a 2D visual interface that shows your agents working in real time.
-
-**Step 1 — Generate the dashboard** (in your IDE):
-
-```
-/opensquad dashboard
-```
-
-**Step 2 — Serve it locally** (in terminal):
-
-```bash
-npx serve squads/<squad-name>/dashboard
-```
-
-**Step 3 —** Open `http://localhost:3000` in your browser.
+## Próximos Passos
+* Expandir a PWA (Dashboard Kanban) e conectar ao Backend com a mesma estabilidade da extensão.
+* Implementar a camada de ERP financeiro na aba "Produção & Financeiro" da extensão.

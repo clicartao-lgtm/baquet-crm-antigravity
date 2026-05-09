@@ -1,8 +1,8 @@
 // Baquet CRM - Background Script - v5.0.0
 // Architecture: API Wrapper, Circular Logs, and Sync
 
-const API_URL = 'https://script.google.com/macros/s/AKfycbxO4m0cCD33E4RYOkTT2csJmC7aiIuEbDB5RZ8BkCS9lGv36NVWT25E3VhLTyFGZL9x/exec';
-const CRM_ORIGIN = 'https://baquet-crm-pwa.vercel.app';
+const API_URL = 'https://script.google.com/macros/s/AKfycbzEAoW3h0ckzBwsi8GzVOiub80KHc9DFN73jfjT73i5O7WI0QFQ_uc3AG4pk7Wg4tbS/exec';
+const CRM_ORIGIN = 'https://baquet-crm.netlify.app';
 const MAX_LOGS = 200;
 
 // ---------------------------------------------------
@@ -24,7 +24,7 @@ function logToStorage(level, msg) {
 // ---------------------------------------------------
 
 async function apiRequest(action, payload = {}, retries = 2) {
-    const timeout = 10000;
+    const timeout = 15000; // Aumentado para 15s
     
     const execute = async (attempt) => {
         const controller = new AbortController();
@@ -32,41 +32,49 @@ async function apiRequest(action, payload = {}, retries = 2) {
 
         try {
             const url = new URL(API_URL);
-            let options = { method: 'GET', signal: controller.signal };
+            let options = { 
+                method: 'POST', 
+                signal: controller.signal,
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' } // Previne preflight CORS
+            };
 
-            // Clone payload and ensure action is strictly what we passed to apiRequest
             const bodyObj = { ...payload, action }; 
-            delete bodyObj.action_internal; // prevent conflict
+            delete bodyObj.action_internal; 
 
-            if (['create', 'update_stage', 'delete', 'update_data'].includes(action)) {
-                options.method = 'POST';
-                options.body = JSON.stringify(bodyObj);
-            } else {
-                url.searchParams.set('action', action);
-                Object.entries(payload).forEach(([k, v]) => {
-                    if (k !== 'action') url.searchParams.set(k, String(v));
-                });
-            }
+            options.body = JSON.stringify(bodyObj);
 
-            logToStorage('info', `API Request: ${action} | Attempt: ${attempt + 1} | Payload: ${JSON.stringify(bodyObj).substring(0, 100)}...`);
+            const fullUrl = url.toString();
+            logToStorage('debug', `Request URL: ${fullUrl}`);
+            logToStorage('info', `API Request: ${action} | Attempt: ${attempt + 1}`);
 
-            const response = await fetch(url.toString(), options);
+            const response = await fetch(fullUrl, options);
             clearTimeout(timer);
 
-            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            if (!response.ok) {
+                const errorText = await response.text().catch(() => 'No body');
+                logToStorage('error', `HTTP Error ${response.status}: ${errorText.substring(0, 100)}`);
+                throw new Error(`HTTP ${response.status}`);
+            }
+
             const data = await response.json();
             
-            if (data.status === 'error' && data.message !== 'duplicated') {
-                throw new Error(data.message);
+            // Se for erro de aplicação (ex: Lead não encontrado), não disparamos throw, 
+            // pois throw aciona o mecanismo de retry de rede. Apenas retornamos o dado.
+            if (data.status === 'error') {
+                logToStorage('warn', `API retornou erro lógico para ${action}: ${data.message}`);
+                // Não usamos throw. Retornamos o objeto de erro para o frontend lidar.
             }
             return data;
         } catch (err) {
             clearTimeout(timer);
+            const isTimeout = err.name === 'AbortError';
+            const msg = isTimeout ? 'Timeout' : err.message;
+
             if (attempt < retries) {
-                logToStorage('warn', `API ${action} failed (attempt ${attempt + 1}): ${err.message}. Retrying...`);
+                logToStorage('warn', `API ${action} falhou (tentativa ${attempt + 1}): ${msg}. Tentando novamente...`);
                 return execute(attempt + 1);
             }
-            throw err;
+            throw new Error(msg);
         }
     };
 
@@ -104,6 +112,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     // API ACTIONS
     const handleApi = async () => {
         try {
+            logToStorage('debug', `Iniciando handler para: ${request.action}`);
             let res;
             if (request.action === 'import_lead') {
                 res = await apiRequest('create', request);
@@ -119,14 +128,16 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
                 sendResponse(res);
             }
         } catch (err) {
-            logToStorage('error', `Handler ${request.action} failed: ${err.message}`);
-            sendResponse({ ok: false, error: err.message });
+            const errorMsg = err.message || 'Erro desconhecido na API';
+            logToStorage('error', `Handler ${request.action} falhou: ${errorMsg}`);
+            // Garante resposta para evitar travamento da UI (spinner infinito)
+            sendResponse({ status: 'error', ok: false, error: errorMsg });
         }
     };
 
     if (['import_lead', 'update_lead', 'get_lead_by_phone', 'get_lead_by_id'].includes(request.action)) {
         handleApi();
-        return true;
+        return true; // Crucial para requisições assíncronas
     }
 });
 
