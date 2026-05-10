@@ -518,6 +518,7 @@ document.addEventListener('DOMContentLoaded', () => {
             'Imagem',
             'Anexo'
         );
+        const atendente = resolveSheetField(leadData, 'Atendente', 'Origem');
 
         card.setAttribute('data-id', id);
         card.setAttribute('data-etapa', etapa);
@@ -559,6 +560,12 @@ document.addEventListener('DOMContentLoaded', () => {
             dateStr = new Date(dateStr).toLocaleDateString('pt-BR');
         }
         card.querySelector('.card-date').textContent = dateStr || '';
+
+        // Atendente
+        if (atendente && atendente !== 'Desconhecido') {
+            const atEl = card.querySelector('.card-atendente');
+            if (atEl) atEl.textContent = `👤 ${atendente}`;
+        }
 
         // Badges de serviços
         const tagsEl = card.querySelector('.card-tags');

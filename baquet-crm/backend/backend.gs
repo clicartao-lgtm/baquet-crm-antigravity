@@ -3,7 +3,7 @@
 // Estrutura da planilha "Leads":
 // A=ID, B=Data, C=Nome, D=Telefone, E=Etapa, F=Notas,
 // G=Local, H=Ambiente, I=DataEntrega, J=Orcamento, K=Servicos, L=Medidas, M=Etiquetas
-// N=ValorRecebido, O=SaldoDevedor, P=ListaMateriais, Q=ImagemReferencia
+// N=ValorRecebido, O=SaldoDevedor, P=ListaMateriais, Q=ImagemReferencia, R=Atendente
 
 const SHEET_NAME = 'Leads';
 
@@ -86,6 +86,7 @@ function applyUpdateData_(sheet, postData) {
       sheet.getRange(row, 15).setValue(postData.saldo_devedor || '');
       sheet.getRange(row, 16).setValue(postData.lista_materiais || '');
       sheet.getRange(row, 17).setValue(postData.imagem_referencia || '');
+      if (postData.atendente) sheet.getRange(row, 18).setValue(postData.atendente);
       return buildSuccessResponse({ id: id });
     }
   }
@@ -205,12 +206,12 @@ function doPost(e) {
       if (telText.startsWith('+')) telText = "'" + telText;
 
       sheet.insertRowBefore(2);
-      sheet.getRange(2, 1, 1, 17).setValues([[
+      sheet.getRange(2, 1, 1, 18).setValues([[
         id, dataStr, nome, telText, postData.etapa || 'Novo lead',
         postData.notas || '', postData.local || '', postData.ambiente || '',
         postData.data_entrega || '', postData.orcamento || '', postData.servicos || '',
         postData.medidas || '', postData.etiquetas || '', postData.valor_recebido || '',
-        postData.saldo_devedor || '', postData.lista_materiais || '', postData.imagem_referencia || ''
+        postData.saldo_devedor || '', postData.lista_materiais || '', postData.imagem_referencia || '', postData.atendente || 'Desconhecido'
       ]]);
       
       return buildSuccessResponse({ id: id, nome: nome });

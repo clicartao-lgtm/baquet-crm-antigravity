@@ -262,6 +262,7 @@ function readFormPayload(overlay) {
     const getCsv = (name) => Array.from(overlay.querySelectorAll(`input[name="${name}"]:checked`)).map(cb => cb.value).join(',');
 
     return {
+        atendente: getVal('#baquet-inp-atendente') || 'Desconhecido',
         nome: getVal('#baquet-inp-nome') || 'Sem Nome',
         telefone: getVal('#baquet-inp-tel'),
         notas: getVal('#baquet-inp-notas'),
@@ -295,7 +296,10 @@ function openFullLeadModal(initialId = null) {
   <div class="baquet-crm-modal-top">
     <div class="baquet-header-row">
         <h2>Baquet CRM & ERP</h2>
-        <button id="baquet-btn-diag" class="baquet-diag-btn" title="Ver logs de diagnóstico">⚙️</button>
+        <div style="display:flex; gap:10px; align-items:center;">
+            <input type="text" id="baquet-inp-atendente" class="baquet-crm-input" placeholder="Seu Nome (Vendedor)" style="width: 140px; font-size: 12px; padding: 4px;" title="Seu nome para registrar quem adicionou o lead" />
+            <button id="baquet-btn-diag" class="baquet-diag-btn" title="Ver logs de diagnóstico">⚙️</button>
+        </div>
     </div>
     <p class="baquet-crm-hint">O rascunho é salvo automaticamente localmente.</p>
     <p id="baquet-banner" class="baquet-crm-banner baquet-hidden"></p>
@@ -446,6 +450,15 @@ function openFullLeadModal(initialId = null) {
         btnCreate.disabled = isLoading;
         btnSave.disabled = isLoading;
     }
+
+    // ATENDENTE STORAGE
+    const inpAtendente = overlay.querySelector('#baquet-inp-atendente');
+    chrome.storage.local.get(['baquetAtendente'], (data) => {
+        if(data.baquetAtendente) inpAtendente.value = data.baquetAtendente;
+    });
+    inpAtendente.addEventListener('change', (e) => {
+        chrome.storage.local.set({ baquetAtendente: e.target.value.trim() });
+    });
 
     // TABS
     overlay.querySelectorAll('.baquet-tab-btn').forEach(btn => {
