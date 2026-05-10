@@ -35,8 +35,8 @@ function doOptions(e) {
 // Setup de Abas e Colunas Automático
 // ==========================================
 function ensureSetup_(ss) {
-  let sheetLeads = ss.getSheetByName(SHEET_NAME);
-  if (sheetLeads && sheetLeads.getLastColumn() < 19) {
+  let sheetLeads = getSheet();
+  if (sheetLeads.getRange(1, 19).getValue() === '') {
     sheetLeads.getRange(1, 19).setValue('JSON_Orcamento');
   }
 
@@ -127,6 +127,31 @@ function doGet(e) {
     const sheet = getSheet();
     const action = e.parameter.action;
 
+    // --- Novas Rotas para Orçamento Híbrido ---
+    if (action === 'get_config') {
+      const ss = SpreadsheetApp.getActiveSpreadsheet();
+      ensureSetup_(ss);
+      const sheetConfig = ss.getSheetByName('Configuracoes');
+      const data = sheetConfig.getDataRange().getValues();
+      const config = {};
+      for (let i = 1; i < data.length; i++) {
+        if (data[i][0]) config[data[i][0]] = data[i][1];
+      }
+      return buildSuccessResponse(config);
+    }
+
+    if (action === 'get_fornecedores') {
+      const ss = SpreadsheetApp.getActiveSpreadsheet();
+      ensureSetup_(ss);
+      const sheetForn = ss.getSheetByName('Fornecedores');
+      const data = sheetForn.getDataRange().getValues();
+      const fornecedores = [];
+      for (let i = 1; i < data.length; i++) {
+        if (data[i][0]) fornecedores.push({ nome: data[i][0], categoria: data[i][1] });
+      }
+      return buildSuccessResponse(fornecedores);
+    }
+
     if (action === 'get_by_phone') {
       const tel = e.parameter.telefone || '';
       if (!tel) return buildErrorResponse('Telefone obrigatório');
@@ -211,27 +236,6 @@ function doPost(e) {
     const sheet = getSheet();
     const postData = JSON.parse(e.postData.contents);
     const action = postData.action;
-
-    // --- Novas Rotas para Orçamento Híbrido ---
-    if (action === 'get_config') {
-      const sheetConfig = ss.getSheetByName('Configuracoes');
-      const data = sheetConfig.getDataRange().getValues();
-      const config = {};
-      for (let i = 1; i < data.length; i++) {
-        if (data[i][0]) config[data[i][0]] = data[i][1];
-      }
-      return buildSuccessResponse(config);
-    }
-
-    if (action === 'get_fornecedores') {
-      const sheetForn = ss.getSheetByName('Fornecedores');
-      const data = sheetForn.getDataRange().getValues();
-      const fornecedores = [];
-      for (let i = 1; i < data.length; i++) {
-        if (data[i][0]) fornecedores.push({ nome: data[i][0], categoria: data[i][1] });
-      }
-      return buildSuccessResponse(fornecedores);
-    }
 
     if (action === 'create') {
       const nome = postData.nome || 'Sem Nome';

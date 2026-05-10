@@ -72,10 +72,10 @@ let currentBudgetItems = [];
 
 async function loadConfigAndSuppliers() {
     try {
-        const resConfig = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'get_config' }) }).then(r=>r.json());
+        const resConfig = await fetch(`${API_URL}?action=get_config`).then(r=>r.json());
         if (resConfig.status === 'success') globalConfig = resConfig.data;
 
-        const resForn = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'get_fornecedores' }) }).then(r=>r.json());
+        const resForn = await fetch(`${API_URL}?action=get_fornecedores`).then(r=>r.json());
         if (resForn.status === 'success') {
             globalFornecedores = resForn.data;
             const selectForn = document.getElementById('budget-item-supplier');
