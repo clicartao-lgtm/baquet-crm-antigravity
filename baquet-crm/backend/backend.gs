@@ -3,7 +3,7 @@
 // Estrutura da planilha "Leads":
 // A=ID, B=Data, C=Nome, D=Telefone, E=Etapa, F=Notas,
 // G=Local, H=Ambiente, I=DataEntrega, J=Orcamento, K=Servicos, L=Medidas, M=Etiquetas
-// N=ValorRecebido, O=SaldoDevedor, P=ListaMateriais, Q=ImagemReferencia, R=Atendente
+// N=ValorRecebido, O=SaldoDevedor, P=ListaMateriais, Q=ImagemReferencia, R=Atendente, S=JSON_Orcamento
 
 const SHEET_NAME = 'Leads';
 
@@ -29,6 +29,34 @@ function buildErrorResponse(errorMsg, extraData) {
 function doOptions(e) {
   return ContentService.createTextOutput("")
     .setMimeType(ContentService.MimeType.TEXT);
+}
+
+// ==========================================
+// Setup de Abas e Colunas Automático
+// ==========================================
+function ensureSetup_(ss) {
+  let sheetLeads = ss.getSheetByName(SHEET_NAME);
+  if (sheetLeads && sheetLeads.getLastColumn() < 19) {
+    sheetLeads.getRange(1, 19).setValue('JSON_Orcamento');
+  }
+
+  let sheetConfig = ss.getSheetByName('Configuracoes');
+  if (!sheetConfig) {
+    sheetConfig = ss.insertSheet('Configuracoes');
+    sheetConfig.getRange('A1:B1').setValues([['Chave', 'Valor']]).setFontWeight('bold');
+    sheetConfig.getRange('A2:B4').setValues([
+      ['Taxa Cartao', '12'],
+      ['RT', '10'],
+      ['Custo Placa Primavera', '40']
+    ]);
+  }
+
+  let sheetForn = ss.getSheetByName('Fornecedores');
+  if (!sheetForn) {
+    sheetForn = ss.insertSheet('Fornecedores');
+    sheetForn.getRange('A1:B1').setValues([['Nome', 'Categoria']]).setFontWeight('bold');
+    sheetForn.getRange('A2:B2').setValues([['Fornecedor Exemplo', 'Materiais']]);
+  }
 }
 
 // ==========================================
@@ -87,6 +115,7 @@ function applyUpdateData_(sheet, postData) {
       sheet.getRange(row, 16).setValue(postData.lista_materiais || '');
       sheet.getRange(row, 17).setValue(postData.imagem_referencia || '');
       if (postData.atendente) sheet.getRange(row, 18).setValue(postData.atendente);
+      sheet.getRange(row, 19).setValue(postData.json_orcamento || '');
       return buildSuccessResponse({ id: id });
     }
   }
@@ -176,9 +205,33 @@ function doGet(e) {
 
 function doPost(e) {
   try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    ensureSetup_(ss);
+
     const sheet = getSheet();
     const postData = JSON.parse(e.postData.contents);
     const action = postData.action;
+
+    // --- Novas Rotas para Orçamento Híbrido ---
+    if (action === 'get_config') {
+      const sheetConfig = ss.getSheetByName('Configuracoes');
+      const data = sheetConfig.getDataRange().getValues();
+      const config = {};
+      for (let i = 1; i < data.length; i++) {
+        if (data[i][0]) config[data[i][0]] = data[i][1];
+      }
+      return buildSuccessResponse(config);
+    }
+
+    if (action === 'get_fornecedores') {
+      const sheetForn = ss.getSheetByName('Fornecedores');
+      const data = sheetForn.getDataRange().getValues();
+      const fornecedores = [];
+      for (let i = 1; i < data.length; i++) {
+        if (data[i][0]) fornecedores.push({ nome: data[i][0], categoria: data[i][1] });
+      }
+      return buildSuccessResponse(fornecedores);
+    }
 
     if (action === 'create') {
       const nome = postData.nome || 'Sem Nome';
@@ -206,12 +259,12 @@ function doPost(e) {
       if (telText.startsWith('+')) telText = "'" + telText;
 
       sheet.insertRowBefore(2);
-      sheet.getRange(2, 1, 1, 18).setValues([[
+      sheet.getRange(2, 1, 1, 19).setValues([[
         id, dataStr, nome, telText, postData.etapa || 'Novo lead',
         postData.notas || '', postData.local || '', postData.ambiente || '',
         postData.data_entrega || '', postData.orcamento || '', postData.servicos || '',
         postData.medidas || '', postData.etiquetas || '', postData.valor_recebido || '',
-        postData.saldo_devedor || '', postData.lista_materiais || '', postData.imagem_referencia || '', postData.atendente || 'Desconhecido'
+        postData.saldo_devedor || '', postData.lista_materiais || '', postData.imagem_referencia || '', postData.atendente || 'Desconhecido', postData.json_orcamento || ''
       ]]);
       
       return buildSuccessResponse({ id: id, nome: nome });
