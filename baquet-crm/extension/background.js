@@ -2,7 +2,7 @@
 // Architecture: API Wrapper, Circular Logs, and Sync
 
 const API_URL = 'https://script.google.com/macros/s/AKfycbzEAoW3h0ckzBwsi8GzVOiub80KHc9DFN73jfjT73i5O7WI0QFQ_uc3AG4pk7Wg4tbS/exec';
-const CRM_ORIGIN = 'https://baquet-crm.netlify.app';
+const CRM_ORIGIN = 'https://creative-banoffee-93b209.netlify.app';
 const MAX_LOGS = 200;
 
 // ---------------------------------------------------
