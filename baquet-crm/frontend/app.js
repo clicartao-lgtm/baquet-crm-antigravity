@@ -511,7 +511,6 @@ document.addEventListener('DOMContentLoaded', () => {
                     etiquetas:    etiquetasSelecionadas,
                     valor_recebido: document.getElementById('edit-valor-recebido').value,
                     saldo_devedor: document.getElementById('edit-saldo-devedor').value,
-                    lista_materiais: document.getElementById('edit-lista-materiais').value,
                     imagem_referencia: finalImageUrl
                 })
             });
@@ -748,7 +747,6 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('edit-orcamento').value = card.getAttribute('data-orcamento') || '';
         document.getElementById('edit-valor-recebido').value = card.getAttribute('data-valor-recebido') || '';
         document.getElementById('edit-saldo-devedor').value = card.getAttribute('data-saldo-devedor') || '';
-        document.getElementById('edit-lista-materiais').value = card.getAttribute('data-lista-materiais') || '';
         document.getElementById('edit-img-url').value = card.getAttribute('data-imagem-referencia') || '';
         document.getElementById('edit-json-orcamento').value = card.getAttribute('data-json-orcamento') || '';
         
