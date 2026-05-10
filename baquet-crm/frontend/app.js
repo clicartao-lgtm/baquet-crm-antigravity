@@ -63,6 +63,30 @@ function resolveSheetField(leadData, ...candidates) {
     return '';
 }
 
+// Globais para a Fase 2 (Orçamento Híbrido)
+let globalConfig = {};
+let globalFornecedores = [];
+let currentBudgetItems = [];
+
+async function loadConfigAndSuppliers() {
+    try {
+        const resConfig = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'get_config' }) }).then(r=>r.json());
+        if (resConfig.status === 'success') globalConfig = resConfig.data;
+
+        const resForn = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'get_fornecedores' }) }).then(r=>r.json());
+        if (resForn.status === 'success') {
+            globalFornecedores = resForn.data;
+            const selectForn = document.getElementById('budget-item-supplier');
+            if (selectForn) {
+                selectForn.innerHTML = '<option value="">-- Avulso / S/ Fornecedor --</option>';
+                globalFornecedores.forEach(f => {
+                    selectForn.innerHTML += `<option value="${f.nome}">${f.nome} (${f.categoria})</option>`;
+                });
+            }
+        }
+    } catch (e) { console.error("Erro ao carregar configs:", e); }
+}
+
 document.addEventListener('DOMContentLoaded', () => {
 
     // ==========================================
@@ -108,6 +132,81 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     document.getElementById('edit-orcamento')?.addEventListener('input', recalcEditSaldoDevedor);
     document.getElementById('edit-valor-recebido')?.addEventListener('input', recalcEditSaldoDevedor);
+
+    // ==========================================
+    // 2.1 Construtor de Orçamento (Híbrido)
+    // ==========================================
+    loadConfigAndSuppliers();
+
+    const btnAddBudget = document.getElementById('btn-add-budget-item');
+    if (btnAddBudget) {
+        btnAddBudget.addEventListener('click', () => {
+            const name = document.getElementById('budget-item-name').value;
+            const supplier = document.getElementById('budget-item-supplier').value;
+            const qtd = parseFloat(document.getElementById('budget-item-qtd').value) || 1;
+            const cost = parseFloat(document.getElementById('budget-item-cost').value) || 0;
+            const price = parseFloat(document.getElementById('budget-item-price').value) || 0;
+
+            if (!name) { alert('Digite o nome do item/serviço!'); return; }
+
+            currentBudgetItems.push({
+                id: Date.now().toString(),
+                name: name,
+                supplier: supplier,
+                qtd: qtd,
+                cost: cost,
+                price: price
+            });
+
+            // Limpa form
+            document.getElementById('budget-item-name').value = '';
+            document.getElementById('budget-item-supplier').value = '';
+            document.getElementById('budget-item-qtd').value = '1';
+            document.getElementById('budget-item-cost').value = '';
+            document.getElementById('budget-item-price').value = '';
+
+            renderBudgetTable();
+        });
+    }
+
+    window.removeBudgetItem = function(id) {
+        currentBudgetItems = currentBudgetItems.filter(i => i.id !== id);
+        renderBudgetTable();
+    };
+
+    function renderBudgetTable() {
+        const tbody = document.getElementById('budget-tbody');
+        if (!tbody) return;
+        tbody.innerHTML = '';
+        let totalCost = 0;
+        let totalPrice = 0;
+
+        currentBudgetItems.forEach(item => {
+            const cTotal = item.cost * item.qtd;
+            const pTotal = item.price * item.qtd;
+            totalCost += cTotal;
+            totalPrice += pTotal;
+
+            tbody.innerHTML += `
+                <tr style="border-bottom: 1px solid #e5e7eb;">
+                    <td style="padding: 5px;">${item.name}</td>
+                    <td style="padding: 5px;">${item.supplier || '-'}</td>
+                    <td style="padding: 5px;">${item.qtd}</td>
+                    <td style="padding: 5px; color: #dc2626;">R$ ${cTotal.toFixed(2)}</td>
+                    <td style="padding: 5px; color: #10b981;">R$ ${pTotal.toFixed(2)}</td>
+                    <td style="padding: 5px;">
+                        <button type="button" onclick="removeBudgetItem('${item.id}')" style="background: none; border: none; color: #ef4444; cursor: pointer;">❌</button>
+                    </td>
+                </tr>
+            `;
+        });
+
+        document.getElementById('budget-total-custo').textContent = `R$ ${totalCost.toFixed(2)}`;
+        document.getElementById('budget-total-venda').textContent = `R$ ${totalPrice.toFixed(2)}`;
+        document.getElementById('edit-json-orcamento').value = JSON.stringify(currentBudgetItems);
+        document.getElementById('edit-orcamento').value = totalPrice.toFixed(2);
+        recalcEditSaldoDevedor();
+    }
 
     // Elementos Consolidação
     const modalConsol    = document.getElementById('modal-consolidacao');
@@ -401,10 +500,11 @@ document.addEventListener('DOMContentLoaded', () => {
                     etapa:        document.getElementById('edit-etapa').value,
                     notas:        document.getElementById('edit-notas').value,
                     local:        document.getElementById('edit-local').value,
-                    ambiente:     document.getElementById('edit-ambiente').value,
-                    data_entrega: document.getElementById('edit-data-entrega').value,
-                    orcamento:    document.getElementById('edit-orcamento').value,
-                    servicos:     servicosSelecionados,
+                    ambiente: document.getElementById('edit-ambiente').value,
+                data_entrega: document.getElementById('edit-data-entrega').value,
+                orcamento: document.getElementById('edit-orcamento').value,
+                json_orcamento: document.getElementById('edit-json-orcamento').value,
+                servicos: servicosSelecionados,
                     medidas:      document.getElementById('edit-medidas').value,
                     etiquetas:    etiquetasSelecionadas,
                     valor_recebido: document.getElementById('edit-valor-recebido').value,
@@ -481,6 +581,11 @@ document.addEventListener('DOMContentLoaded', () => {
             'Data_Prevista',
             'Data prevista para entrega'
         );
+        const valorRecebido = resolveSheetField(leadData, 'Valor Recebido', 'Valor_recebido');
+        const imgRef = resolveSheetField(leadData, 'Imagem Referencia', 'ImagemReferencia');
+        const jsonOrcamento = resolveSheetField(leadData, 'json_orcamento', 'JSON_Orcamento', 'JSON Orcamento');
+
+        document.getElementById('edit-nome').value = resolveSheetField(leadData, 'Nome', 'Lead', 'Cliente') || '';Tags');
         const orcamento = resolveSheetField(leadData, 'Orçamento', 'Orcamento', 'Valor', 'Budget');
         const servicos = resolveSheetField(leadData, 'Serviços', 'Servicos', 'Serviço');
         const etiquetas = resolveSheetField(leadData, 'Etiquetas', 'Etiqueta', 'Tags');
@@ -535,6 +640,7 @@ document.addEventListener('DOMContentLoaded', () => {
         card.setAttribute('data-saldo-devedor', saldoDevedor);
         card.setAttribute('data-lista-materiais', listaMateriais);
         card.setAttribute('data-imagem-referencia', imagemReferencia);
+        card.setAttribute('data-json-orcamento', jsonOrcamento);
 
         card.querySelector('.card-title').textContent = nome;
         card.querySelector('.card-phone').textContent = telefone;
@@ -647,6 +753,15 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('edit-lista-materiais').value = card.getAttribute('data-lista-materiais') || '';
         document.getElementById('edit-img-url').value = card.getAttribute('data-imagem-referencia') || '';
         
+        // Setup Budget Builder
+        const jsonOrc = card.getAttribute('data-json-orcamento');
+        try {
+            currentBudgetItems = jsonOrc ? JSON.parse(jsonOrc) : [];
+        } catch(e) {
+            currentBudgetItems = [];
+        }
+        renderBudgetTable();
+
         // Limpar file input e preview
         document.getElementById('edit-img-upload').value = '';
         const preview = document.getElementById('edit-img-preview');
