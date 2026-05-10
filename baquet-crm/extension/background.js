@@ -1,7 +1,7 @@
 // Baquet CRM - Background Script - v5.0.0
 // Architecture: API Wrapper, Circular Logs, and Sync
 
-const API_URL = 'https://script.google.com/macros/s/AKfycbzEAoW3h0ckzBwsi8GzVOiub80KHc9DFN73jfjT73i5O7WI0QFQ_uc3AG4pk7Wg4tbS/exec';
+const API_URL = 'https://script.google.com/macros/s/AKfycbwDVb2_w3OZVmjr8C20kfKk_lCNw0a33fsiqJmMBVfHffIs5b_4nw8s7Wcmz803n6a8/exec';
 const CRM_ORIGIN = 'https://creative-banoffee-93b209.netlify.app';
 const MAX_LOGS = 200;
 

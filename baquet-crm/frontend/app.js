@@ -4,7 +4,7 @@
 //   Fase 2: Auto-refresh (polling 45s + recebe push da extensão)
 //   Fase 3: Deep link via ?open=<id> para abrir card direto
 
-const API_URL = "https://script.google.com/macros/s/AKfycbxO4m0cCD33E4RYOkTT2csJmC7aiIuEbDB5RZ8BkCS9lGv36NVWT25E3VhLTyFGZL9x/exec";
+const API_URL = "https://script.google.com/macros/s/AKfycbwDVb2_w3OZVmjr8C20kfKk_lCNw0a33fsiqJmMBVfHffIs5b_4nw8s7Wcmz803n6a8/exec";
 
 // Cores dos badges de serviço
 const SERVICE_COLORS = {
