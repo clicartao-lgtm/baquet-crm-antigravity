@@ -657,13 +657,6 @@ document.addEventListener('DOMContentLoaded', () => {
         const notasEl = card.querySelector('.card-notes');
         notasEl.textContent = notas ? notas.substring(0, 60) + (notas.length > 60 ? '…' : '') : '';
 
-        // Data de criação
-        let dateStr = dataCriacao;
-        if (dateStr && typeof dateStr === 'string' && dateStr.includes('T')) {
-            dateStr = new Date(dateStr).toLocaleDateString('pt-BR');
-        }
-        card.querySelector('.card-date').textContent = dateStr || '';
-
         // Atendente
         if (atendente && atendente !== 'Desconhecido') {
             const atEl = card.querySelector('.card-atendente');
