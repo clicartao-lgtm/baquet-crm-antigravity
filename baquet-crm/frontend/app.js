@@ -63,7 +63,9 @@ function resolveSheetField(leadData, ...candidates) {
     return '';
 }
 
-// Globais para a Fase 2 (Orçamento Híbrido)
+// ==========================================
+// Variáveis e Lógica do Orçamento Híbrido (Fase 2)
+// ==========================================
 let globalConfig = {};
 let globalFornecedores = [];
 let currentBudgetItems = [];
@@ -134,9 +136,9 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('edit-valor-recebido')?.addEventListener('input', recalcEditSaldoDevedor);
 
     // ==========================================
-    // 2.1 Construtor de Orçamento (Híbrido)
+    // Construtor de Orçamento (UI Logic)
     // ==========================================
-    loadConfigAndSuppliers();
+    loadConfigAndSuppliers(); // Inicia o fetch na carga da página
 
     const btnAddBudget = document.getElementById('btn-add-budget-item');
     if (btnAddBudget) {
@@ -174,7 +176,7 @@ document.addEventListener('DOMContentLoaded', () => {
         renderBudgetTable();
     };
 
-    function renderBudgetTable() {
+    window.renderBudgetTable = function() {
         const tbody = document.getElementById('budget-tbody');
         if (!tbody) return;
         tbody.innerHTML = '';
@@ -500,11 +502,11 @@ document.addEventListener('DOMContentLoaded', () => {
                     etapa:        document.getElementById('edit-etapa').value,
                     notas:        document.getElementById('edit-notas').value,
                     local:        document.getElementById('edit-local').value,
-                    ambiente: document.getElementById('edit-ambiente').value,
-                data_entrega: document.getElementById('edit-data-entrega').value,
-                orcamento: document.getElementById('edit-orcamento').value,
-                json_orcamento: document.getElementById('edit-json-orcamento').value,
-                servicos: servicosSelecionados,
+                    ambiente:     document.getElementById('edit-ambiente').value,
+                    data_entrega: document.getElementById('edit-data-entrega').value,
+                    orcamento:    document.getElementById('edit-orcamento').value,
+                    json_orcamento: document.getElementById('edit-json-orcamento').value,
+                    servicos:     servicosSelecionados,
                     medidas:      document.getElementById('edit-medidas').value,
                     etiquetas:    etiquetasSelecionadas,
                     valor_recebido: document.getElementById('edit-valor-recebido').value,
@@ -581,11 +583,6 @@ document.addEventListener('DOMContentLoaded', () => {
             'Data_Prevista',
             'Data prevista para entrega'
         );
-        const valorRecebido = resolveSheetField(leadData, 'Valor Recebido', 'Valor_recebido');
-        const imgRef = resolveSheetField(leadData, 'Imagem Referencia', 'ImagemReferencia');
-        const jsonOrcamento = resolveSheetField(leadData, 'json_orcamento', 'JSON_Orcamento', 'JSON Orcamento');
-
-        document.getElementById('edit-nome').value = resolveSheetField(leadData, 'Nome', 'Lead', 'Cliente') || '';Tags');
         const orcamento = resolveSheetField(leadData, 'Orçamento', 'Orcamento', 'Valor', 'Budget');
         const servicos = resolveSheetField(leadData, 'Serviços', 'Servicos', 'Serviço');
         const etiquetas = resolveSheetField(leadData, 'Etiquetas', 'Etiqueta', 'Tags');
@@ -623,6 +620,7 @@ document.addEventListener('DOMContentLoaded', () => {
             'Imagem',
             'Anexo'
         );
+        const jsonOrcamento = resolveSheetField(leadData, 'json_orcamento', 'JSON_Orcamento', 'JSON Orcamento');
         const atendente = resolveSheetField(leadData, 'Atendente', 'Origem');
 
         card.setAttribute('data-id', id);
@@ -752,6 +750,7 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('edit-saldo-devedor').value = card.getAttribute('data-saldo-devedor') || '';
         document.getElementById('edit-lista-materiais').value = card.getAttribute('data-lista-materiais') || '';
         document.getElementById('edit-img-url').value = card.getAttribute('data-imagem-referencia') || '';
+        document.getElementById('edit-json-orcamento').value = card.getAttribute('data-json-orcamento') || '';
         
         // Setup Budget Builder
         const jsonOrc = card.getAttribute('data-json-orcamento');
