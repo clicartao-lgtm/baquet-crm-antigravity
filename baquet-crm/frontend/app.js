@@ -807,7 +807,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const urlInput = document.getElementById('edit-img-url');
             let urls = urlInput.value.split(/,|\n/).map(u => u.trim()).filter(Boolean);
             urls = urls.filter(u => u !== urlToRemove);
-            urlInput.value = urls.join('\\n');
+            urlInput.value = urls.join(', ');
             window.renderPreviewImages();
         };
 
