@@ -489,8 +489,8 @@ document.addEventListener('DOMContentLoaded', () => {
                             errorCount++;
                         }
                         
-                        // Delay de 800ms para evitar Rate Limit e bloqueios da API gratuita
-                        if (i < totalFiles - 1) await new Promise(r => setTimeout(r, 800));
+                        // Delay de 1500ms para evitar Rate Limit e bloqueios da API gratuita na 3a imagem em diante
+                        if (i < totalFiles - 1) await new Promise(r => setTimeout(r, 1500));
                         
                     } catch(e) {
                         console.error("Erro upload ImgBB img", i, e);
@@ -499,7 +499,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
                 
                 if (errorCount > 0) {
-                    alert(`Houve falha em ${errorCount} das ${totalFiles} imagens, mas as outras funcionaram. Prosseguindo com o salvamento...`);
+                    alert(`Houve falha em ${errorCount} das ${totalFiles} imagens, pois o limite da API gratuita foi atingido. As fotos que não subiram precisarão ser adicionadas em uma nova tentativa. Prosseguindo com o salvamento...`);
                 }
             }
 
@@ -769,10 +769,16 @@ document.addEventListener('DOMContentLoaded', () => {
         // Limpar file input e preview
         document.getElementById('edit-img-upload').value = '';
         const preview = document.getElementById('edit-img-preview');
-        let urlRef = card.getAttribute('data-imagem-referencia') || '';
-        if (urlRef) {
-            let urls = urlRef.split(/,|\n/).map(u => u.trim()).filter(Boolean);
+        // Função global para renderizar e recarregar miniaturas
+        window.renderPreviewImages = function() {
+            const preview = document.getElementById('edit-img-preview');
+            const urlInput = document.getElementById('edit-img-url');
             preview.innerHTML = '';
+            
+            let urlRef = urlInput.value || '';
+            if (!urlRef) return;
+            
+            let urls = urlRef.split(/,|\n/).map(u => u.trim()).filter(Boolean);
             urls.forEach(u => {
                 let imgUrl = u;
                 // Usa API de Thumbnail do Google Drive para furar bloqueios de cookies
@@ -784,17 +790,29 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
                 
                 preview.innerHTML += `
-                    <div style="margin-top: 10px; margin-right: 10px; border: 1px solid #3d4f58; padding: 4px; border-radius: 6px; display: inline-block; background: #111b21;">
-                        <a href="${u}" target="_blank" title="Clique para abrir a imagem no Drive" style="text-decoration:none;">
+                    <div style="margin-top: 10px; margin-right: 10px; border: 1px solid #3d4f58; padding: 4px; border-radius: 6px; display: inline-block; background: #111b21; position: relative;">
+                        <button type="button" onclick="removeImageFromGallery('${u}')" style="position: absolute; top: -8px; right: -8px; background: #ef4444; color: white; border: none; border-radius: 50%; width: 22px; height: 22px; cursor: pointer; font-size: 12px; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 4px rgba(0,0,0,0.5);">✖</button>
+                        <a href="${u}" target="_blank" title="Clique para abrir a imagem" style="text-decoration:none;">
                             <img src="${imgUrl}" alt="Referência" style="max-height: 120px; max-width: 100%; object-fit: contain; cursor: pointer; border-radius: 4px;" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-block';">
                             <span style="display:none; color:#3b82f6; text-decoration:underline; font-size:12px; padding:4px;">🖼️ Ver Imagem</span>
                         </a>
                     </div>
                 `;
             });
-        } else {
-            preview.innerHTML = '';
-        }
+        };
+        
+        // Função global para deletar a imagem
+        window.removeImageFromGallery = function(urlToRemove) {
+            if (!confirm('Deseja realmente remover esta imagem deste Card? (Você precisará salvar as alterações no final)')) return;
+            const urlInput = document.getElementById('edit-img-url');
+            let urls = urlInput.value.split(/,|\n/).map(u => u.trim()).filter(Boolean);
+            urls = urls.filter(u => u !== urlToRemove);
+            urlInput.value = urls.join('\\n');
+            window.renderPreviewImages();
+        };
+
+        // Renderização inicial
+        window.renderPreviewImages();
 
         recalcEditSaldoDevedor();
 
