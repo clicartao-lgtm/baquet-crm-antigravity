@@ -1,4 +1,4 @@
-// Baquet CRM - Google Apps Script Backend (API) - v10.3
+// Baquet CRM & ERP - Google Apps Script Backend (API) - v16.0 - ERP Stable
 // ==========================================
 // Estrutura da planilha "Leads":
 // A=ID, B=Data, C=Nome, D=Telefone, E=Etapa, F=Notas,

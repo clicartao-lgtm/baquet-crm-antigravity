@@ -459,33 +459,35 @@ document.addEventListener('DOMContentLoaded', () => {
             let finalImageUrl = document.getElementById('edit-img-url').value;
             const fileInput = document.getElementById('edit-img-upload');
 
-            // 1. Faz o upload da imagem primeiro (se houver)
+            // 1. Faz o upload da(s) imagem(ns) primeiro (se houver)
             if (fileInput && fileInput.files.length > 0) {
-                btnSaveEdit.textContent = 'Enviando Imagem...';
-                const file = fileInput.files[0];
+                btnSaveEdit.textContent = 'Enviando Imagens...';
                 try {
-                    const compressedBase64 = await resizeAndCompressImage(file, 1200, 1200, 0.75);
-                    const base64Data = compressedBase64.split(',')[1];
-                    const formData = new FormData();
-                    formData.append('image', base64Data);
-                    
-                    const imgbbResponse = await fetch('https://api.imgbb.com/1/upload?key=ac53cb2e7b418d4f4e007525731664a9', {
-                        method: 'POST',
-                        body: formData
-                    });
-                    
-                    const imgbbResult = await imgbbResponse.json();
-                    if (imgbbResult.success) {
-                        const newUrl = imgbbResult.data.url;
-                        const currentUrls = document.getElementById('edit-img-url').value;
-                        finalImageUrl = currentUrls ? currentUrls + '\n' + newUrl : newUrl;
-                        document.getElementById('edit-img-url').value = finalImageUrl;
-                    } else {
-                        console.error('ImgBB Error:', imgbbResult);
+                    for (let i = 0; i < fileInput.files.length; i++) {
+                        const file = fileInput.files[i];
+                        const compressedBase64 = await resizeAndCompressImage(file, 1200, 1200, 0.75);
+                        const base64Data = compressedBase64.split(',')[1];
+                        const formData = new FormData();
+                        formData.append('image', base64Data);
+                        
+                        const imgbbResponse = await fetch('https://api.imgbb.com/1/upload?key=ac53cb2e7b418d4f4e007525731664a9', {
+                            method: 'POST',
+                            body: formData
+                        });
+                        
+                        const imgbbResult = await imgbbResponse.json();
+                        if (imgbbResult.success) {
+                            const newUrl = imgbbResult.data.url;
+                            const currentUrls = document.getElementById('edit-img-url').value;
+                            finalImageUrl = currentUrls ? currentUrls + '\n' + newUrl : newUrl;
+                            document.getElementById('edit-img-url').value = finalImageUrl;
+                        } else {
+                            console.error('ImgBB Error:', imgbbResult);
+                        }
                     }
                 } catch(e) {
                     console.error("Erro upload ImgBB: ", e);
-                    alert("Falha no upload da imagem, mas salvaremos os demais dados.");
+                    alert("Falha no upload de alguma imagem, mas salvaremos os demais dados.");
                 }
             }
 
