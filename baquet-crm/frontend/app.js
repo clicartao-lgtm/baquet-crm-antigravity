@@ -481,8 +481,8 @@ document.addEventListener('DOMContentLoaded', () => {
                         const imgbbResult = await imgbbResponse.json();
                         if (imgbbResult.success) {
                             const newUrl = imgbbResult.data.url;
-                            const currentUrls = document.getElementById('edit-img-url').value;
-                            finalImageUrl = currentUrls ? currentUrls + '\n' + newUrl : newUrl;
+                            // Concatenar com vírgula para não quebrar o input text do HTML
+                            finalImageUrl = finalImageUrl ? finalImageUrl + ', ' + newUrl : newUrl;
                             document.getElementById('edit-img-url').value = finalImageUrl;
                         } else {
                             console.error('ImgBB Error na img', i, imgbbResult);
