@@ -461,9 +461,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
             // 1. Faz o upload da(s) imagem(ns) primeiro (se houver)
             if (fileInput && fileInput.files.length > 0) {
-                btnSaveEdit.textContent = 'Enviando Imagens...';
-                try {
-                    for (let i = 0; i < fileInput.files.length; i++) {
+                const totalFiles = fileInput.files.length;
+                let errorCount = 0;
+                
+                for (let i = 0; i < totalFiles; i++) {
+                    btnSaveEdit.textContent = `Enviando Imagem ${i + 1} de ${totalFiles}...`;
+                    try {
                         const file = fileInput.files[i];
                         const compressedBase64 = await resizeAndCompressImage(file, 1200, 1200, 0.75);
                         const base64Data = compressedBase64.split(',')[1];
@@ -482,12 +485,21 @@ document.addEventListener('DOMContentLoaded', () => {
                             finalImageUrl = currentUrls ? currentUrls + '\n' + newUrl : newUrl;
                             document.getElementById('edit-img-url').value = finalImageUrl;
                         } else {
-                            console.error('ImgBB Error:', imgbbResult);
+                            console.error('ImgBB Error na img', i, imgbbResult);
+                            errorCount++;
                         }
+                        
+                        // Delay de 800ms para evitar Rate Limit e bloqueios da API gratuita
+                        if (i < totalFiles - 1) await new Promise(r => setTimeout(r, 800));
+                        
+                    } catch(e) {
+                        console.error("Erro upload ImgBB img", i, e);
+                        errorCount++;
                     }
-                } catch(e) {
-                    console.error("Erro upload ImgBB: ", e);
-                    alert("Falha no upload de alguma imagem, mas salvaremos os demais dados.");
+                }
+                
+                if (errorCount > 0) {
+                    alert(`Houve falha em ${errorCount} das ${totalFiles} imagens, mas as outras funcionaram. Prosseguindo com o salvamento...`);
                 }
             }
 
