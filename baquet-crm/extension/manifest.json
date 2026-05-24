@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Baquet CRM - Importador WhatsApp",
-  "version": "5.0.0",
+  "version": "6.0.0",
   "description": "Envia contatos do WhatsApp Web diretamente para o Baquet CRM Kanban.",
   "permissions": [
     "storage",

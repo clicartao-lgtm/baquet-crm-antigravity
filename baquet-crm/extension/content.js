@@ -1,4 +1,4 @@
-// Baquet CRM - Content Script - v5.0.0
+// Baquet CRM - Content Script - v6.0.0
 // Pattern: Senior Architect Robust State Management
 
 /** @type {Object} modalState - Centralized UI state */
@@ -98,6 +98,9 @@ function restoreLocalDraft(phone, overlay) {
         setVal('#baquet-inp-lista-materiais', d.lista_materiais);
         setVal('#baquet-inp-imagem-referencia', d.imagem_referencia);
         setVal('#baquet-inp-data', d.data_entrega);
+        setVal('#baquet-inp-data-visita', d.data_visita);
+        setVal('#baquet-inp-data-instalacao', d.data_instalacao);
+        setVal('#baquet-inp-endereco', d.endereco);
 
         if (d.servicos) {
             d.servicos.split(',').forEach(s => {
@@ -277,7 +280,10 @@ function readFormPayload(overlay) {
         valor_recebido: unformatFromBRL(getVal('#baquet-inp-valor-recebido')),
         saldo_devedor: unformatFromBRL(getVal('#baquet-inp-saldo-devedor')),
         lista_materiais: getVal('#baquet-inp-lista-materiais'),
-        imagem_referencia: getVal('#baquet-inp-imagem-referencia')
+        imagem_referencia: getVal('#baquet-inp-imagem-referencia'),
+        data_visita: getVal('#baquet-inp-data-visita'),
+        data_instalacao: getVal('#baquet-inp-data-instalacao'),
+        endereco: getVal('#baquet-inp-endereco')
     };
 }
 
@@ -378,7 +384,7 @@ function openFullLeadModal(initialId = null) {
           <input type="text" id="baquet-inp-saldo-devedor" class="baquet-crm-input" placeholder="R$ 0,00" readonly style="background: rgba(15,23,42,.85); color:#e9edef;" />
         </div>
         <div>
-          <label class="baquet-crm-label">Data Entrega</label>
+          <label class="baquet-crm-label">Data Entrega (Provisória)</label>
           <input type="date" id="baquet-inp-data" class="baquet-crm-input" />
         </div>
       </div>
@@ -401,6 +407,28 @@ function openFullLeadModal(initialId = null) {
             <option value="Ambos">Ambos</option>
           </select>
         </div>
+      </div>
+
+      <div class="baquet-section-divider" style="border-top: 1px solid #2a3942; margin: 16px 0 12px; position: relative;">
+        <span style="position: absolute; top: -9px; left: 12px; background: #111b21; padding: 0 8px; font-size: 11px; color: #10b981; font-weight: 600; letter-spacing: 0.5px;">📅 AGENDA & LOGÍSTICA</span>
+      </div>
+
+      <label class="baquet-crm-label">📍 Endereço Completo</label>
+      <input type="text" id="baquet-inp-endereco" class="baquet-crm-input" placeholder="Rua, nº, bairro, cidade — abre no Maps" />
+
+      <div class="baquet-crm-grid2">
+        <div>
+          <label class="baquet-crm-label" style="color: #86efac;">🟢 Visita Técnica</label>
+          <input type="datetime-local" id="baquet-inp-data-visita" class="baquet-crm-input" />
+        </div>
+        <div>
+          <label class="baquet-crm-label" style="color: #22c55e;">🟩 Instalação</label>
+          <input type="datetime-local" id="baquet-inp-data-instalacao" class="baquet-crm-input" />
+        </div>
+      </div>
+
+      <div class="baquet-section-divider" style="border-top: 1px solid #2a3942; margin: 16px 0 12px; position: relative;">
+        <span style="position: absolute; top: -9px; left: 12px; background: #111b21; padding: 0 8px; font-size: 11px; color: #8696a0; font-weight: 600; letter-spacing: 0.5px;">📐 DETALHES DO PROJETO</span>
       </div>
 
       <label class="baquet-crm-label">Medidas Específicas</label>
@@ -571,6 +599,19 @@ function openFullLeadModal(initialId = null) {
                 if (d.dataentrega) {
                     const dt = d.dataentrega.includes('T') ? d.dataentrega.split('T')[0] : d.dataentrega;
                     update('#baquet-inp-data', dt);
+                }
+
+                // Novos campos de agenda
+                if (d['data de visita'] || d.datadevisita || d.data_visita) {
+                    const dv = d['data de visita'] || d.datadevisita || d.data_visita || '';
+                    update('#baquet-inp-data-visita', String(dv).replace(' ', 'T').substring(0, 16));
+                }
+                if (d['data de instalação'] || d['data de instalacao'] || d.datadeinstalacao || d.data_instalacao) {
+                    const di = d['data de instalação'] || d['data de instalacao'] || d.datadeinstalacao || d.data_instalacao || '';
+                    update('#baquet-inp-data-instalacao', String(di).replace(' ', 'T').substring(0, 16));
+                }
+                if (d['endereço'] || d.endereco) {
+                    update('#baquet-inp-endereco', d['endereço'] || d.endereco);
                 }
 
                 btnCreate.classList.add('baquet-hidden');
