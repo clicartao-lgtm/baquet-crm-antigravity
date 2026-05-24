@@ -301,7 +301,7 @@ function openFullLeadModal(initialId = null) {
   </div>
   <div class="baquet-crm-modal-top">
     <div class="baquet-header-row">
-        <h2>Baquet CRM & ERP</h2>
+        <h2>Baquet CRM & ERP <span style="font-size:11px;color:#8696a0;font-weight:normal;margin-left:8px;">v6.0</span></h2>
         <div style="display:flex; gap:10px; align-items:center;">
             <input type="text" id="baquet-inp-atendente" class="baquet-crm-input" placeholder="Seu Nome (Vendedor)" style="width: 140px; font-size: 12px; padding: 4px;" title="Seu nome para registrar quem adicionou o lead" />
             <button id="baquet-btn-diag" class="baquet-diag-btn" title="Ver logs de diagnóstico">⚙️</button>
@@ -501,9 +501,10 @@ function openFullLeadModal(initialId = null) {
 
     // AUTO-CALC
     const calc = () => {
-        const total = parseFloat(unformatFromBRL(overlay.querySelector('#baquet-inp-orcamento').value)) || 0;
-        const sub = parseFloat(unformatFromBRL(overlay.querySelector('#baquet-inp-valor-recebido').value)) || 0;
-        overlay.querySelector('#baquet-inp-saldo-devedor').value = formatToBRL(total - sub);
+        const total = parseFloat(unformatFromBRL(overlay.querySelector('#baquet-inp-orcamento')?.value)) || 0;
+        const sub = parseFloat(unformatFromBRL(overlay.querySelector('#baquet-inp-valor-recebido')?.value)) || 0;
+        const out = overlay.querySelector('#baquet-inp-saldo-devedor');
+        if (out) out.value = formatToBRL(total - sub);
     };
     overlay.querySelector('#baquet-inp-orcamento').onblur = (e) => { e.target.value = formatToBRL(e.target.value); calc(); };
     overlay.querySelector('#baquet-inp-valor-recebido').onblur = (e) => { e.target.value = formatToBRL(e.target.value); calc(); };
