@@ -2,22 +2,19 @@ import { useState, useCallback } from 'react';
 import Dashboard from './components/Dashboard';
 import ProtocolList from './components/ProtocolList';
 import { fetchEthPortfolio, fetchSolPortfolio, assertMoralisKey } from './services/api';
-import { Search, ShieldCheck, AlertCircle } from 'lucide-react';
-
-const ETH_ADDR = /^0x[a-fA-F0-9]{40}$/;
-/** Base58 Solana pubkey: 32–44 chars, sem 0,O,I,l */
-const SOL_ADDR = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+import { isValidEthAddress, isValidSolAddress, sanitizeInput } from './utils/security';
+import { Search, ShieldCheck, AlertCircle, KeyRound } from 'lucide-react';
 
 function parseAddressList(raw) {
   return raw
     .split(/[\n,;\s]+/)
-    .map((a) => a.trim())
+    .map((a) => sanitizeInput(a))
     .filter(Boolean);
 }
 
 function validateAddresses(ethList, solList) {
-  const ethBad = ethList.filter((a) => !ETH_ADDR.test(a));
-  const solBad = solList.filter((a) => !SOL_ADDR.test(a));
+  const ethBad = ethList.filter((a) => !isValidEthAddress(a));
+  const solBad = solList.filter((a) => !isValidSolAddress(a));
   const parts = [];
   if (ethBad.length) parts.push(`Ethereum inválido: ${ethBad.length} endereço(s)`);
   if (solBad.length) parts.push(`Solana inválido: ${solBad.length} endereço(s)`);
@@ -122,6 +119,15 @@ function App() {
           Carteiras somente leitura (Ethereum + Solana). Dados agregados via Moralis — sem mocks.
         </p>
       </header>
+
+      {!import.meta.env.VITE_MORALIS_API_KEY && (
+        <div className="banner banner-err" style={{ marginBottom: '20px' }}>
+          <KeyRound size={18} style={{ flexShrink: 0 }} />
+          <span>
+            <strong>Atenção:</strong> Chave da Moralis ausente. Crie o arquivo <code>.env.local</code> baseado no <code>.env.example</code> e insira sua <code>VITE_MORALIS_API_KEY</code>. Reinicie o servidor para aplicar.
+          </span>
+        </div>
+      )}
 
       {banner && (
         <div

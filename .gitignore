@@ -34,3 +34,10 @@ logs/
 baquet-frontend-atualizado.zip
 *.csv
 !squad-party.csv
+
+# Python virtual environments & cache
+.venv/
+venv/
+__pycache__/
+*.pyc
+

@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Baquet | Dashboard Financeiro</title>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  
+  <meta name="theme-color" content="#0a0f0a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Baquet">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icon-512.png">
+</head>
+<body>
+
+  <!-- HEADER -->
+  <header>
+    <div class="logo">
+      <img src="logo.jpg" alt="Baquet" height="48" style="border-radius: 8px; object-fit: contain;">
+      <div>
+        <h1 style="font-size:1.2rem;font-weight:800;letter-spacing:1px;line-height:1.2">BAQUET</h1>
+        <div style="font-size:0.65rem;color:var(--green);letter-spacing:2px;text-transform:uppercase">Financeiro</div>
+      </div>
+    </div>
+    
+    <div class="header-right">
+      <div class="status-pill">
+        <span class="status-dot"></span>
+        <span id="last-update">Aguardando...</span>
+      </div>
+      <button class="btn-refresh" onclick="app.loadData(true)" id="refresh-btn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M23 4v6h-6"/><path d="M1 20v-6h6"/>
+          <path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/>
+        </svg>
+        Atualizar
+      </button>
+      <button class="btn-secondary" onclick="app.openConfig()" style="padding: 8px">⚙️</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- TABS -->
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="resumo">📊 Resumo</button>
+      <button class="tab-btn" data-tab="cdp">🏗️ Projetos (CDP)</button>
+      <button class="tab-btn" data-tab="consultar">🔍 Consultar</button>
+    </div>
+
+    <!-- 1. RESUMO -->
+    <section id="resumo" class="section active">
+      <div class="filter-bar" style="margin-bottom: 20px;">
+        <div class="filter-group">
+          <label class="filter-label">Período (Mês)</label>
+          <select id="dash-mes-filter" onchange="app.renderResumo()">
+            <option value="">Todo o Período</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="kpi-grid" id="kpi-resumo">
+        <div class="loading-overlay"><div class="spinner"></div></div>
+      </div>
+
+      <div class="charts-grid">
+        <div class="chart-card">
+          <div class="chart-title">Evolução Mensal (Fluxo de Caixa)</div>
+          <div class="bar-chart" id="chart-mensal"></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">Pipeline de Vendas (Projeção)</div>
+          <div class="bar-chart" id="chart-vendas"></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">Despesas por Categoria</div>
+          <div class="bar-chart" id="chart-cat"></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title" style="display:flex; justify-content:space-between; align-items:center;">
+            Evolução Detalhada
+            <select id="dash-cat-filter" onchange="app.renderEvolucaoCategoria()" style="width:auto; padding:4px 8px; font-size:0.75rem; background:var(--surface2);">
+              <option value="Receitas">Receitas</option>
+              <option value="CDP">CDP</option>
+              <option value="Despesas Fixas">Despesas Fixas</option>
+              <option value="Despesas Variaveis">Despesas Variáveis</option>
+              <option value="DAF">DAF</option>
+              <option value="Retirada">Retirada</option>
+              <option value="Investimentos">Investimentos</option>
+            </select>
+          </div>
+          <div class="bar-chart" id="chart-evolucao"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. PROJETOS (CDP) -->
+    <section id="cdp" class="section">
+      <div class="kpi-grid" id="kpi-cdp"></div>
+
+      <div class="charts-grid">
+        <div class="chart-card">
+          <div class="chart-title">
+            Projetos Recentes (Receita vs CDP)
+          </div>
+          <div class="bar-chart" id="chart-proj"></div>
+          <div style="display:flex;gap:16px;justify-content:center;margin-top:16px;font-size:0.75rem">
+            <span style="color:var(--green)">● Receita</span>
+            <span style="color:var(--blue)">● CDP (Custo)</span>
+          </div>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-title" style="display:flex; justify-content:space-between; align-items:center;">
+            Detalhe do Projeto
+            <select id="cdp-proj-select" onchange="app.renderProjectDetail()" style="width:auto; padding:4px 10px; font-size:0.75rem; background:var(--surface2); max-width:200px;">
+              <option value="">Selecione um projeto</option>
+            </select>
+          </div>
+          <div id="project-detail">
+            <div class="empty-state" style="padding:40px"><div class="icon">📋</div>Selecione um projeto para ver o detalhamento</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. CONSULTAR -->
+    <section id="consultar" class="section">
+      <div class="filter-bar">
+        <div class="filter-group">
+          <label class="filter-label">Mês</label>
+          <select id="f-mes" onchange="app.applyFilters()"><option value="">Todos</option></select>
+        </div>
+        <div class="filter-group">
+          <label class="filter-label">Categoria</label>
+          <select id="f-cat" onchange="app.updateSubcatFilter(); app.applyFilters()"><option value="">Todas</option></select>
+        </div>
+        <div class="filter-group">
+          <label class="filter-label">Sub-categoria</label>
+          <select id="f-subcat" onchange="app.applyFilters()"><option value="">Todas</option></select>
+        </div>
+        <div class="filter-group">
+          <label class="filter-label">Projeto</label>
+          <select id="f-proj" onchange="app.applyFilters()"><option value="">Todos</option></select>
+        </div>
+        <div class="filter-group">
+          <label class="filter-label">Buscar</label>
+          <input type="text" id="f-busca" placeholder="Descrição..." oninput="app.applyFilters()">
+        </div>
+        <div class="filter-actions">
+          <button class="btn-secondary" onclick="app.clearFilters()">Limpar</button>
+        </div>
+      </div>
+
+      <div class="results-summary" id="results-summary"></div>
+
+      <div class="table-wrap">
+        <div id="table-area"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL CONFIG -->
+  <div class="modal-overlay" id="config-modal">
+    <div class="modal-content">
+      <h2>⚙️ Configuração da Planilha</h2>
+      <p>Para usar seus dados reais, publique a aba <b>FINANCEIRO</b> como <b>CSV</b> e cole a URL abaixo.</p>
+      <input type="text" id="sheet-url-input" placeholder="https://docs.google.com/spreadsheets/d/e/.../pub?output=csv">
+      <div class="buttons">
+        <button class="btn-secondary" onclick="app.closeConfig()">Cancelar</button>
+        <button class="btn-primary" onclick="app.saveConfig()">Salvar e Recarregar</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js')
+        .then(reg => console.log('[Baquet] SW registrado:', reg.scope))
+        .catch(err => console.warn('[Baquet] SW falhou:', err));
+    }
+  </script>
+</body>
+</html>

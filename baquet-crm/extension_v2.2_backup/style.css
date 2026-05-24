@@ -1,0 +1,321 @@
+/* style.css - Estilos do botão Baquet CRM dentro do WhatsApp Web - v2.0 */
+#btn-baquet-crm {
+    background-color: #10b981;
+    color: white;
+    border: none;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-weight: bold;
+    font-size: 13px;
+    cursor: pointer;
+    margin-right: 15px;
+    display: flex;
+    align-items: center;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+    transition: all 0.2s ease;
+    font-family: inherit;
+    z-index: 1000;
+    white-space: nowrap;
+}
+
+#btn-baquet-crm:hover {
+    background-color: #059669;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+}
+
+#btn-baquet-crm:disabled {
+    opacity: 0.75;
+    cursor: not-allowed;
+    transform: none;
+}
+
+/* ✅ Sucesso — azul */
+#btn-baquet-crm.crm-success {
+    background-color: #2563eb;
+}
+
+/* ❌ Erro — vermelho */
+#btn-baquet-crm.crm-error {
+    background-color: #dc2626;
+}
+
+/* 🔍 Duplicado → Ver no CRM — âmbar */
+#btn-baquet-crm.crm-warning {
+    background-color: #d97706;
+}
+
+/* Modal de confirmação v3 */
+#baquet-crm-modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 2147483646;
+    background: rgba(0, 0, 0, 0.65);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    box-sizing: border-box;
+    font-family: Segoe UI, system-ui, sans-serif;
+}
+
+.baquet-crm-modal {
+    background: #111b21;
+    color: #e9edef;
+    border-radius: 12px;
+    padding: 20px 22px;
+    max-width: 420px;
+    width: 100%;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+    border: 1px solid #2a3942;
+}
+
+.baquet-crm-modal h2 {
+    margin: 0 0 10px;
+    font-size: 18px;
+    font-weight: 600;
+}
+
+.baquet-crm-modal-help {
+    margin: 0 0 16px;
+    font-size: 13px;
+    line-height: 1.45;
+    color: #8696a0;
+}
+
+.baquet-crm-label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    margin-top: 12px;
+    margin-bottom: 6px;
+    color: #aebac1;
+}
+
+.baquet-crm-input,
+.baquet-crm-textarea {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid #2a3942;
+    background: #2a3942;
+    color: #e9edef;
+    font-size: 14px;
+}
+
+.baquet-crm-textarea {
+    resize: vertical;
+    min-height: 72px;
+}
+
+.baquet-crm-modal-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+    margin-top: 18px;
+}
+
+.baquet-crm-btn {
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 14px;
+    cursor: pointer;
+    border: none;
+}
+
+.baquet-crm-btn-muted {
+    background: #2a3942;
+    color: #e9edef;
+}
+
+.baquet-crm-btn-primary {
+    background: #10b981;
+    color: #fff;
+}
+
+.baquet-crm-btn-primary:hover {
+    background: #059669;
+}
+
+.baquet-crm-btn-muted:hover {
+    background: #3d4f58;
+}
+
+.baquet-hidden {
+    display: none !important;
+}
+
+.baquet-crm-modal-wide {
+    max-width: 520px;
+    max-height: 92vh;
+    display: flex;
+    flex-direction: column;
+    padding: 16px 18px 14px;
+}
+
+.baquet-crm-modal-top h2 {
+    margin: 0 0 8px;
+    font-size: 17px;
+}
+
+.baquet-crm-hint {
+    margin: 0 0 10px;
+    font-size: 12px;
+    line-height: 1.45;
+    color: #8696a0;
+}
+
+.baquet-crm-banner {
+    margin: 0 0 8px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.baquet-banner-ok {
+    background: #1b3a2d;
+    color: #86efac;
+    border: 1px solid #166534;
+}
+
+.baquet-banner-err {
+    background: #3f1d1d;
+    color: #fca5a5;
+    border: 1px solid #991b1b;
+}
+
+.baquet-crm-scroll {
+    overflow-y: auto;
+    flex: 1;
+    min-height: 0;
+    padding-right: 4px;
+}
+
+.baquet-crm-grid2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+@media (max-width: 520px) {
+    .baquet-crm-grid2 {
+        grid-template-columns: 1fr;
+    }
+}
+
+.baquet-row-tel {
+    display: flex;
+    gap: 8px;
+    align-items: flex-end;
+}
+
+.baquet-btn-refresh {
+    flex-shrink: 0;
+    margin-bottom: 2px;
+    white-space: nowrap;
+    font-size: 12px;
+    padding: 8px 10px;
+}
+
+.baquet-chk-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    margin-bottom: 10px;
+}
+
+.baquet-chk {
+    font-size: 12px;
+    color: #d1d7db;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+}
+
+.baquet-actions-wrap {
+    flex-direction: column;
+    align-items: stretch !important;
+    gap: 10px !important;
+    margin-top: 12px !important;
+}
+
+.baquet-inline-chk {
+    font-size: 12px;
+    color: #aebac1;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+}
+
+.baquet-actions-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: flex-end;
+}
+
+/* Tabs CSS */
+.baquet-tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+    border-bottom: 1px solid #2a3942;
+    padding-bottom: 6px;
+}
+
+.baquet-tab-btn {
+    background: transparent;
+    color: #8696a0;
+    border: none;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 6px 12px;
+    cursor: pointer;
+    border-radius: 6px;
+    transition: all 0.2s;
+}
+
+.baquet-tab-btn:hover {
+    background: #2a3942;
+    color: #e9edef;
+}
+
+.baquet-tab-btn.active {
+    background: #10b981;
+    color: white;
+}
+
+/* Loading Overlay */
+.baquet-loading-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(17, 27, 33, 0.85);
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+    backdrop-filter: blur(2px);
+    transition: opacity 0.3s ease;
+}
+
+.baquet-spinner {
+    width: 36px;
+    height: 36px;
+    border: 4px solid rgba(16, 185, 129, 0.2);
+    border-top: 4px solid #10b981;
+    border-radius: 50%;
+    animation: baquet-spin 0.8s linear infinite;
+    margin-bottom: 12px;
+}
+
+@keyframes baquet-spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
