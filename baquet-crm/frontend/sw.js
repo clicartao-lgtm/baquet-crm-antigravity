@@ -1,4 +1,4 @@
-const CACHE_NAME = 'baquet-crm-v21';
+const CACHE_NAME = 'baquet-crm-v22';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',

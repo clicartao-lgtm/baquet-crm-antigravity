@@ -525,7 +525,10 @@ document.addEventListener('DOMContentLoaded', () => {
                     etiquetas:    etiquetasSelecionadas,
                     valor_recebido: document.getElementById('edit-valor-recebido').value,
                     saldo_devedor: document.getElementById('edit-saldo-devedor').value,
-                    imagem_referencia: finalImageUrl
+                    imagem_referencia: finalImageUrl,
+                    data_visita:  document.getElementById('edit-data-visita').value,
+                    data_instalacao: document.getElementById('edit-data-instalacao').value,
+                    endereco:     document.getElementById('edit-endereco').value
                 })
             });
 
@@ -635,6 +638,9 @@ document.addEventListener('DOMContentLoaded', () => {
         );
         const jsonOrcamento = resolveSheetField(leadData, 'json_orcamento', 'JSON_Orcamento', 'JSON Orcamento');
         const atendente = resolveSheetField(leadData, 'Atendente', 'Origem');
+        const dataVisita = resolveSheetField(leadData, 'data_visita', 'Data de Visita', 'datadevisita', 'Data Visita');
+        const dataInstalacao = resolveSheetField(leadData, 'data_instalacao', 'Data de Instalação', 'datadeinstalacao', 'Data Instalacao');
+        const endereco = resolveSheetField(leadData, 'endereco', 'Endereço', 'Endereco');
 
         card.setAttribute('data-id', id);
         card.setAttribute('data-etapa', etapa);
@@ -652,6 +658,9 @@ document.addEventListener('DOMContentLoaded', () => {
         card.setAttribute('data-lista-materiais', listaMateriais);
         card.setAttribute('data-imagem-referencia', imagemReferencia);
         card.setAttribute('data-json-orcamento', jsonOrcamento);
+        card.setAttribute('data-data-visita', dataVisita);
+        card.setAttribute('data-data-instalacao', dataInstalacao);
+        card.setAttribute('data-endereco', endereco);
 
         card.querySelector('.card-title').textContent = nome;
         card.querySelector('.card-phone').textContent = telefone;
@@ -756,6 +765,28 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('edit-saldo-devedor').value = card.getAttribute('data-saldo-devedor') || '';
         document.getElementById('edit-img-url').value = card.getAttribute('data-imagem-referencia') || '';
         document.getElementById('edit-json-orcamento').value = card.getAttribute('data-json-orcamento') || '';
+        document.getElementById('edit-endereco').value = card.getAttribute('data-endereco') || '';
+        
+        // datetime-local input requires format like yyyy-MM-ddTHH:mm
+        const formatDateTimeLocal = (val) => {
+            if (!val) return '';
+            if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(val)) return val.substring(0, 16);
+            
+            let normalized = val.replace(' ', 'T');
+            if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(normalized)) return normalized.substring(0, 16);
+            
+            try {
+                let d = new Date(val);
+                if (!isNaN(d.getTime())) {
+                    const pad = (n) => String(n).padStart(2, '0');
+                    return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+                }
+            } catch(e) {}
+            return '';
+        };
+
+        document.getElementById('edit-data-visita').value = formatDateTimeLocal(card.getAttribute('data-data-visita'));
+        document.getElementById('edit-data-instalacao').value = formatDateTimeLocal(card.getAttribute('data-data-instalacao'));
         
         // Setup Budget Builder
         const jsonOrc = card.getAttribute('data-json-orcamento');

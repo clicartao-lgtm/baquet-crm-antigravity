@@ -41,20 +41,14 @@ function ensureSetup_(ss) {
     sheetLeads.getRange(1, 19).setValue('JSON_Orcamento');
   }
   if (sheetLeads.getRange(1, 20).getValue() === '') {
-    sheetLeads.getRange(1, 20).setValue('Data de Visita');
+    sheetLeads.getRange(1, 20).setValue('ID do Evento');
   }
-  if (sheetLeads.getRange(1, 21).getValue() === '') {
-    sheetLeads.getRange(1, 21).setValue('Data de Instalação');
-  }
-  if (sheetLeads.getRange(1, 22).getValue() === '') {
-    sheetLeads.getRange(1, 22).setValue('Endereço');
-  }
-  if (sheetLeads.getRange(1, 23).getValue() === '') {
-    sheetLeads.getRange(1, 23).setValue('ID Evento Visita');
-  }
-  if (sheetLeads.getRange(1, 24).getValue() === '') {
-    sheetLeads.getRange(1, 24).setValue('ID Evento Instalação');
-  }
+  // Colunas deslocadas a partir de U (21) para evitar conflitos
+  sheetLeads.getRange(1, 21).setValue('Data de Visita');
+  sheetLeads.getRange(1, 22).setValue('Data de Instalação');
+  sheetLeads.getRange(1, 23).setValue('Endereço');
+  sheetLeads.getRange(1, 24).setValue('ID Evento Visita');
+  sheetLeads.getRange(1, 25).setValue('ID Evento Instalação');
 
   let sheetConfig = ss.getSheetByName('Configuracoes');
   if (!sheetConfig) {
@@ -133,12 +127,12 @@ function applyUpdateData_(sheet, postData) {
       if (postData.atendente) sheet.getRange(row, 18).setValue(postData.atendente);
       sheet.getRange(row, 19).setValue(postData.json_orcamento || '');
 
-      // Novos campos de agenda
-      var dataVisitaAnterior = sheet.getRange(row, 20).getValue();
-      var dataInstalacaoAnterior = sheet.getRange(row, 21).getValue();
-      sheet.getRange(row, 20).setValue(postData.data_visita || '');
-      sheet.getRange(row, 21).setValue(postData.data_instalacao || '');
-      sheet.getRange(row, 22).setValue(postData.endereco || '');
+      // Novos campos de agenda (deslocados a partir de U = 21)
+      var dataVisitaAnterior = sheet.getRange(row, 21).getValue();
+      var dataInstalacaoAnterior = sheet.getRange(row, 22).getValue();
+      sheet.getRange(row, 21).setValue(postData.data_visita || '');
+      sheet.getRange(row, 22).setValue(postData.data_instalacao || '');
+      sheet.getRange(row, 23).setValue(postData.endereco || '');
 
       // Sincroniza com Google Calendar
       if (postData.hasOwnProperty('data_visita') || postData.hasOwnProperty('data_instalacao')) {
@@ -292,15 +286,19 @@ function doPost(e) {
       if (telText.startsWith('+')) telText = "'" + telText;
 
       sheet.insertRowBefore(2);
-      sheet.getRange(2, 1, 1, 24).setValues([[
+      sheet.getRange(2, 1, 1, 25).setValues([[
         id, dataStr, nome, telText, postData.etapa || 'Novo lead',
         postData.notas || '', postData.local || '', postData.ambiente || '',
         postData.data_entrega || '', postData.orcamento || '', postData.servicos || '',
         postData.medidas || '', postData.etiquetas || '', postData.valor_recebido || '',
         postData.saldo_devedor || '', postData.lista_materiais || '', postData.imagem_referencia || '',
         postData.atendente || 'Desconhecido', postData.json_orcamento || '',
-        postData.data_visita || '', postData.data_instalacao || '', postData.endereco || '',
-        '', ''
+        '', // Coluna 20 (T): ID do Evento legado
+        postData.data_visita || '', // Coluna 21 (U): Data de Visita
+        postData.data_instalacao || '', // Coluna 22 (V): Data de Instalação
+        postData.endereco || '', // Coluna 23 (W): Endereço
+        '', // Coluna 24 (X): ID Evento Visita
+        ''  // Coluna 25 (Y): ID Evento Instalação
       ]]);
       
       return buildSuccessResponse({ id: id, nome: nome });
@@ -434,16 +432,6 @@ function syncOneEvent_(calendar, sheet, rowNum, dateRaw, dateAnterior, eventIdCo
     var eventoIdAtual = sheet.getRange(rowNum, eventIdCol).getValue();
     eventoIdAtual = eventoIdAtual ? String(eventoIdAtual).trim() : '';
 
-    // ---- Título e Descrição ----
-    var titulo = nome + ' | ' + tipoEvento;
-    var descricao = [
-      nome      ? '👤 Cliente/Projeto: ' + nome      : '',
-      telefone  ? '📞 Telefone: '        + telefone  : '',
-      endereco  ? '📍 Endereço: '        + endereco  : '',
-      medidas   ? '📐 Medidas/Qtd:\n'    + medidas   : '',
-      notas     ? '📝 Notas:\n'          + notas     : ''
-    ].filter(Boolean).join('\n\n');
-
     var eventDate = parseDateTime_(dateRaw);
 
     // ---- Data removida → deletar evento ----
@@ -479,8 +467,28 @@ function syncOneEvent_(calendar, sheet, rowNum, dateRaw, dateAnterior, eventIdCo
       return;
     }
 
-    // ---- Calcular horário de término ----
-    var endDate = new Date(eventDate.getTime() + duracaoHoras * 60 * 60 * 1000);
+    // ---- Título e Descrição (Opção 2: Dia Inteiro com Hora no Título) ----
+    var titulo = '';
+    var temHora = false;
+    var sRaw = String(dateRaw).trim();
+    if (sRaw.indexOf('T') > -1 || sRaw.indexOf(':') > -1) {
+      temHora = true;
+    }
+    
+    if (temHora) {
+      var horaStr = Utilities.formatDate(eventDate, Session.getScriptTimeZone(), 'HH:mm');
+      titulo = horaStr + ' - ' + nome + ' | ' + tipoEvento;
+    } else {
+      titulo = nome + ' | ' + tipoEvento;
+    }
+
+    var descricao = [
+      nome      ? '👤 Cliente/Projeto: ' + nome      : '',
+      telefone  ? '📞 Telefone: '        + telefone  : '',
+      endereco  ? '📍 Endereço: '        + endereco  : '',
+      medidas   ? '📐 Medidas/Qtd:\n'    + medidas   : '',
+      notas     ? '📝 Notas:\n'          + notas     : ''
+    ].filter(Boolean).join('\n\n');
 
     // ---- Upsert: atualizar ou criar ----
     var novoEventoId = '';
@@ -491,10 +499,10 @@ function syncOneEvent_(calendar, sheet, rowNum, dateRaw, dateAnterior, eventIdCo
           evExistente.setTitle(titulo);
           evExistente.setDescription(descricao);
           evExistente.setLocation(endereco || '');
-          evExistente.setTime(eventDate, endDate);
+          evExistente.setAllDayDate(eventDate);
           evExistente.setColor(corEvento);
           novoEventoId = eventoIdAtual;
-          Logger.log('Calendar: ' + tipoEvento + ' atualizado, id=' + novoEventoId);
+          Logger.log('Calendar: ' + tipoEvento + ' atualizado como Dia Inteiro, id=' + novoEventoId);
         } else {
           throw new Error('Evento não encontrado pelo ID, recriando.');
         }
@@ -516,17 +524,17 @@ function syncOneEvent_(calendar, sheet, rowNum, dateRaw, dateAnterior, eventIdCo
             }
           } catch (e3) { Logger.log('Calendar: contingência atualização falhou: ' + e3.toString()); }
         }
-        var novoEv = calendar.createEvent(titulo, eventDate, endDate, { description: descricao, location: endereco || '' });
+        var novoEv = calendar.createAllDayEvent(titulo, eventDate, { description: descricao, location: endereco || '' });
         novoEv.setColor(corEvento);
         novoEventoId = novoEv.getId();
-        Logger.log('Calendar: ' + tipoEvento + ' criado (após falha de update), id=' + novoEventoId);
+        Logger.log('Calendar: ' + tipoEvento + ' criado como Dia Inteiro (após falha de update), id=' + novoEventoId);
       }
     } else {
       // Novo evento
-      var ev = calendar.createEvent(titulo, eventDate, endDate, { description: descricao, location: endereco || '' });
+      var ev = calendar.createAllDayEvent(titulo, eventDate, { description: descricao, location: endereco || '' });
       ev.setColor(corEvento);
       novoEventoId = ev.getId();
-      Logger.log('Calendar: ' + tipoEvento + ' criado, id=' + novoEventoId);
+      Logger.log('Calendar: ' + tipoEvento + ' criado como Dia Inteiro, id=' + novoEventoId);
     }
 
     // Salva o ID do evento na planilha
@@ -557,17 +565,17 @@ function syncLeadToCalendar_(id, sheet, rowNum, dataVisitaAnterior, dataInstalac
     var telefone = String(rowData[3]  || '').trim(); // Col D
     var medidas  = String(rowData[11] || '').trim(); // Col L
     var notas    = String(rowData[5]  || '').trim(); // Col F
-    var endereco = String(rowData[21] || '').trim(); // Col V (22-1 = index 21)
-    var dataVisitaRaw      = rowData[19] || ''; // Col T (20-1 = index 19)
-    var dataInstalacaoRaw  = rowData[20] || ''; // Col U (21-1 = index 20)
+    var endereco = String(rowData[22] || '').trim(); // Col W (23-1 = index 22)
+    var dataVisitaRaw      = rowData[20] || ''; // Col U (21-1 = index 20)
+    var dataInstalacaoRaw  = rowData[21] || ''; // Col V (22-1 = index 21)
 
     var calendar = CalendarApp.getDefaultCalendar();
 
-    // Sincronizar Visita Técnica (col 23 = ID evento, PALE_GREEN = '2', duração 2h)
-    syncOneEvent_(calendar, sheet, rowNum, dataVisitaRaw, dataVisitaAnterior, 23, nome, telefone, endereco, medidas, notas, 'Visita Técnica', CalendarApp.EventColor.PALE_GREEN, 2);
+    // Sincronizar Visita Técnica (col 24 = ID evento, PALE_GREEN = '2', duração 2h)
+    syncOneEvent_(calendar, sheet, rowNum, dataVisitaRaw, dataVisitaAnterior, 24, nome, telefone, endereco, medidas, notas, 'Visita Técnica', CalendarApp.EventColor.PALE_GREEN, 2);
 
-    // Sincronizar Instalação (col 24 = ID evento, GREEN = '10', duração 4h)
-    syncOneEvent_(calendar, sheet, rowNum, dataInstalacaoRaw, dataInstalacaoAnterior, 24, nome, telefone, endereco, medidas, notas, 'Instalação', CalendarApp.EventColor.GREEN, 4);
+    // Sincronizar Instalação (col 25 = ID evento, GREEN = '10', duração 4h)
+    syncOneEvent_(calendar, sheet, rowNum, dataInstalacaoRaw, dataInstalacaoAnterior, 25, nome, telefone, endereco, medidas, notas, 'Instalação', CalendarApp.EventColor.GREEN, 4);
 
   } catch (err) {
     Logger.log('Erro em syncLeadToCalendar_: ' + err.toString());
