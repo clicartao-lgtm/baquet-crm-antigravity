@@ -863,7 +863,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const parts = dataEntrega.split('/');
                 isoDate = `${parts[2]}-${parts[1]}-${parts[0]}`;
             }
-            document.getElementById('edit-data-entrega').value = isoDate;
+            document.getElementById('edit-data-entrega').value = isoDate.split('T')[0];
         } else {
             document.getElementById('edit-data-entrega').value = '';
         }

@@ -193,7 +193,7 @@ function doGet(e) {
             let key = headers[j].toString().toLowerCase().trim();
             let val = dataRows[i][j];
             if (val instanceof Date) {
-              val = Utilities.formatDate(val, Session.getScriptTimeZone(), 'yyyy-MM-dd');
+              val = Utilities.formatDate(val, Session.getScriptTimeZone(), "yyyy-MM-dd'T'HH:mm:ss");
             }
             lead[key] = val;
           }
@@ -218,7 +218,7 @@ function doGet(e) {
             let key = headers[j].toString().toLowerCase().trim();
             let val = dataRows[i][j];
             if (val instanceof Date) {
-              val = Utilities.formatDate(val, Session.getScriptTimeZone(), 'yyyy-MM-dd');
+              val = Utilities.formatDate(val, Session.getScriptTimeZone(), "yyyy-MM-dd'T'HH:mm:ss");
             }
             lead[key] = val;
           }
@@ -239,7 +239,7 @@ function doGet(e) {
       for (let j = 0; j < headers.length; j++) {
         let val = row[j];
         if (val instanceof Date) {
-          val = Utilities.formatDate(val, Session.getScriptTimeZone(), 'yyyy-MM-dd');
+          val = Utilities.formatDate(val, Session.getScriptTimeZone(), "yyyy-MM-dd'T'HH:mm:ss");
         }
         lead[headers[j].toString().toLowerCase().trim()] = val;
       }
@@ -301,6 +301,10 @@ function doPost(e) {
         ''  // Coluna 25 (Y): ID Evento Instalação
       ]]);
       
+      if (postData.data_visita || postData.data_instalacao) {
+        syncLeadToCalendar_(id, sheet, 2, '', '');
+      }
+      
       return buildSuccessResponse({ id: id, nome: nome });
     }
 
@@ -326,6 +330,24 @@ function doPost(e) {
       const dataRows = sheet.getDataRange().getValues();
       for (let i = 1; i < dataRows.length; i++) {
         if (dataRows[i][0] === id) {
+          // Excluir eventos associados no Google Calendar
+          const idEventoVisita = dataRows[i][23]; // Coluna X
+          const idEventoInstalacao = dataRows[i][24]; // Coluna Y
+          
+          try {
+            const calendar = CalendarApp.getDefaultCalendar();
+            if (idEventoVisita) {
+              const evVisita = calendar.getEventById(String(idEventoVisita).trim());
+              if (evVisita) evVisita.deleteEvent();
+            }
+            if (idEventoInstalacao) {
+              const evInst = calendar.getEventById(String(idEventoInstalacao).trim());
+              if (evInst) evInst.deleteEvent();
+            }
+          } catch (e) {
+            console.log('Erro ao deletar evento da agenda: ' + e);
+          }
+
           sheet.deleteRow(i + 1);
           return buildSuccessResponse({ deleted: true });
         }
@@ -467,6 +489,14 @@ function syncOneEvent_(calendar, sheet, rowNum, dateRaw, dateAnterior, eventIdCo
       return;
     }
 
+    // ---- Determinar Timezone e data local de Dia Inteiro (Anti-deslocamento) ----
+    var year = eventDate.getFullYear();
+    var month = eventDate.getMonth();
+    var day = eventDate.getDate();
+    
+    // Define a data ao meio-dia local para blindar contra qualquer shift de fuso horário/horário de verão
+    var allDayDate = new Date(year, month, day, 12, 0, 0);
+
     // ---- Título e Descrição (Opção 2: Dia Inteiro com Hora no Título) ----
     var titulo = '';
     var temHora = false;
@@ -475,9 +505,14 @@ function syncOneEvent_(calendar, sheet, rowNum, dateRaw, dateAnterior, eventIdCo
       temHora = true;
     }
     
+    var tz = calendar.getTimeZone() || Session.getScriptTimeZone() || "America/Sao_Paulo";
     if (temHora) {
-      var horaStr = Utilities.formatDate(eventDate, Session.getScriptTimeZone(), 'HH:mm');
-      titulo = horaStr + ' - ' + nome + ' | ' + tipoEvento;
+      var horaStr = Utilities.formatDate(eventDate, tz, 'HH:mm');
+      if (horaStr !== '00:00' || sRaw.indexOf('00:00') > -1) {
+        titulo = horaStr + ' - ' + nome + ' | ' + tipoEvento;
+      } else {
+        titulo = nome + ' | ' + tipoEvento;
+      }
     } else {
       titulo = nome + ' | ' + tipoEvento;
     }
@@ -499,7 +534,7 @@ function syncOneEvent_(calendar, sheet, rowNum, dateRaw, dateAnterior, eventIdCo
           evExistente.setTitle(titulo);
           evExistente.setDescription(descricao);
           evExistente.setLocation(endereco || '');
-          evExistente.setAllDayDate(eventDate);
+          evExistente.setAllDayDate(allDayDate);
           evExistente.setColor(corEvento);
           novoEventoId = eventoIdAtual;
           Logger.log('Calendar: ' + tipoEvento + ' atualizado como Dia Inteiro, id=' + novoEventoId);
@@ -524,14 +559,14 @@ function syncOneEvent_(calendar, sheet, rowNum, dateRaw, dateAnterior, eventIdCo
             }
           } catch (e3) { Logger.log('Calendar: contingência atualização falhou: ' + e3.toString()); }
         }
-        var novoEv = calendar.createAllDayEvent(titulo, eventDate, { description: descricao, location: endereco || '' });
+        var novoEv = calendar.createAllDayEvent(titulo, allDayDate, { description: descricao, location: endereco || '' });
         novoEv.setColor(corEvento);
         novoEventoId = novoEv.getId();
         Logger.log('Calendar: ' + tipoEvento + ' criado como Dia Inteiro (após falha de update), id=' + novoEventoId);
       }
     } else {
       // Novo evento
-      var ev = calendar.createAllDayEvent(titulo, eventDate, { description: descricao, location: endereco || '' });
+      var ev = calendar.createAllDayEvent(titulo, allDayDate, { description: descricao, location: endereco || '' });
       ev.setColor(corEvento);
       novoEventoId = ev.getId();
       Logger.log('Calendar: ' + tipoEvento + ' criado como Dia Inteiro, id=' + novoEventoId);
