@@ -37,18 +37,28 @@ function doOptions(e) {
 // ==========================================
 function ensureSetup_(ss) {
   let sheetLeads = getSheet();
-  if (sheetLeads.getRange(1, 19).getValue() === '') {
-    sheetLeads.getRange(1, 19).setValue('JSON_Orcamento');
+  let headers = sheetLeads.getRange(1, 19, 1, 7).getValues()[0];
+  
+  let needsUpdate = false;
+  if (headers[0] !== 'JSON_Orcamento') needsUpdate = true;
+  if (headers[1] !== 'ID do Evento') needsUpdate = true;
+  if (headers[2] !== 'Data de Visita') needsUpdate = true;
+  if (headers[3] !== 'Data de Instalação') needsUpdate = true;
+  if (headers[4] !== 'Endereço') needsUpdate = true;
+  if (headers[5] !== 'ID Evento Visita') needsUpdate = true;
+  if (headers[6] !== 'ID Evento Instalação') needsUpdate = true;
+  
+  if (needsUpdate) {
+    let rowValues = sheetLeads.getRange(1, 1, 1, 25).getValues()[0];
+    rowValues[18] = 'JSON_Orcamento';
+    rowValues[19] = 'ID do Evento';
+    rowValues[20] = 'Data de Visita';
+    rowValues[21] = 'Data de Instalação';
+    rowValues[22] = 'Endereço';
+    rowValues[23] = 'ID Evento Visita';
+    rowValues[24] = 'ID Evento Instalação';
+    sheetLeads.getRange(1, 1, 1, 25).setValues([rowValues]);
   }
-  if (sheetLeads.getRange(1, 20).getValue() === '') {
-    sheetLeads.getRange(1, 20).setValue('ID do Evento');
-  }
-  // Colunas deslocadas a partir de U (21) para evitar conflitos
-  sheetLeads.getRange(1, 21).setValue('Data de Visita');
-  sheetLeads.getRange(1, 22).setValue('Data de Instalação');
-  sheetLeads.getRange(1, 23).setValue('Endereço');
-  sheetLeads.getRange(1, 24).setValue('ID Evento Visita');
-  sheetLeads.getRange(1, 25).setValue('ID Evento Instalação');
 
   let sheetConfig = ss.getSheetByName('Configuracoes');
   if (!sheetConfig) {

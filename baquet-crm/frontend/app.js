@@ -100,6 +100,8 @@ document.addEventListener('DOMContentLoaded', () => {
             animation: 150,
             ghostClass: 'sortable-ghost',
             dragClass: 'sortable-drag',
+            delay: 250, // Exige segurar o toque por 250ms antes de mover
+            delayOnTouchOnly: true, // Só aplica o delay no celular/touch
             onEnd: function (evt) {
                 if (evt.from !== evt.to) {
                     const newStage = evt.to.closest('.kanban-column').getAttribute('data-stage');
