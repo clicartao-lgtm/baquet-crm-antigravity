@@ -94,22 +94,24 @@ document.addEventListener('DOMContentLoaded', () => {
     // ==========================================
     // 1. Drag & Drop (SortableJS)
     // ==========================================
-    document.querySelectorAll('.column-content').forEach(col => {
-        new Sortable(col, {
-            group: 'shared',
-            animation: 150,
-            ghostClass: 'sortable-ghost',
-            dragClass: 'sortable-drag',
-            disabled: window.innerWidth < 768, // Anula o Kanban no celular para evitar conflitos ao arrastar a tela
-            onEnd: function (evt) {
-                if (evt.from !== evt.to) {
-                    const newStage = evt.to.closest('.kanban-column').getAttribute('data-stage');
-                    updateCardStage(evt.item.getAttribute('data-id'), newStage);
-                    updateCountersAndValues();
-                }
-            },
+    // Inicializa o arrastar e soltar (Kanban) APENAS em telas de PC (desativa totalmente no celular)
+    if (window.innerWidth >= 1024) {
+        document.querySelectorAll('.column-content').forEach(col => {
+            new Sortable(col, {
+                group: 'shared',
+                animation: 150,
+                ghostClass: 'sortable-ghost',
+                dragClass: 'sortable-drag',
+                onEnd: function (evt) {
+                    if (evt.from !== evt.to) {
+                        const newStage = evt.to.closest('.kanban-column').getAttribute('data-stage');
+                        updateCardStage(evt.item.getAttribute('data-id'), newStage);
+                        updateCountersAndValues();
+                    }
+                },
+            });
         });
-    });
+    }
 
     // ==========================================
     // 2. Elementos da UI
