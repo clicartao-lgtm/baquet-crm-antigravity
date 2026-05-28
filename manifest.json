@@ -1,0 +1,21 @@
+{
+  "name": "Baquet CRM",
+  "short_name": "Baquet CRM",
+  "description": "Sistema Kanban para gestão de leads e operações Baquet.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#111827",
+  "theme_color": "#25D366",
+  "icons": [
+    {
+      "src": "https://via.placeholder.com/192/25D366/FFFFFF?text=B",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "https://via.placeholder.com/512/25D366/FFFFFF?text=B",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

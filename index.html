@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Baquet CRM & Operações</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#25D366">
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
+</head>
+<body>
+    <header class="app-header">
+        <div class="logo-area">
+            <h1>Baquet <span>CRM</span> <span style="font-size:12px; color:#6b7280; font-weight:normal;">v16 (ERP)</span></h1>
+        </div>
+        <div class="actions-area">
+            <button id="btn-consolidation" class="btn-primary" style="background-color: #4b5563; margin-right: 10px;">🛠️ Painel Consolidado</button>
+            <button id="btn-add-lead" class="btn-primary">+ Novo Card</button>
+            <div id="sync-status" class="status-indicator">
+                <span class="dot green"></span> Sincronizado
+            </div>
+        </div>
+    </header>
+
+    <!-- Barra de Filtro por Etiqueta -->
+    <div id="filter-bar" class="filter-bar">
+        <span class="filter-label">Filtrar:</span>
+        <button class="filter-chip active" data-label="">Todos</button>
+        <button class="filter-chip" data-label="Arquiteto">🏗️ Arquiteto</button>
+        <button class="filter-chip" data-label="Construtora">🏢 Construtora</button>
+        <button class="filter-chip" data-label="Fornecedor">📦 Fornecedor</button>
+        <button class="filter-chip" data-label="Tem projeto">📋 Tem projeto</button>
+        <button class="filter-chip" data-label="Lead importante">⭐ Lead importante</button>
+        <button class="filter-chip" data-label="Residencial">🏠 Residencial</button>
+        <button class="filter-chip" data-label="Comercial">🏬 Comercial</button>
+    </div>
+    <main class="kanban-board">
+        
+        <!-- Fase 1: Pré-Venda / CRM -->
+        <div class="kanban-column" data-stage="Novo lead">
+            <div class="column-header">
+                <h2>Novo lead <span class="card-count">0</span></h2>
+                <div class="column-value"></div>
+            </div>
+            <div class="column-content" id="col-novo-lead"></div>
+        </div>
+
+        <div class="kanban-column" data-stage="Negociação">
+            <div class="column-header">
+                <h2>Negociação <span class="card-count">0</span></h2>
+                <div class="column-value"></div>
+            </div>
+            <div class="column-content" id="col-negociacao"></div>
+        </div>
+
+        <div class="kanban-column" data-stage="Envio de Proposta">
+            <div class="column-header">
+                <h2>Envio de Proposta <span class="card-count">0</span></h2>
+                <div class="column-value"></div>
+            </div>
+            <div class="column-content" id="col-envio-proposta"></div>
+        </div>
+
+        <!-- Transição: CRM → Operação -->
+        <div class="kanban-column" data-stage="Fechado">
+            <div class="column-header highlight">
+                <h2>Fechado <span class="card-count">0</span></h2>
+                <div class="column-value"></div>
+            </div>
+            <div class="column-content" id="col-fechado"></div>
+        </div>
+
+        <!-- Fase 2: Operações e Produção -->
+        <div class="kanban-column operation" data-stage="Compras">
+            <div class="column-header">
+                <h2>Compras <span class="card-count">0</span></h2>
+                <div class="column-value"></div>
+            </div>
+            <div class="column-content" id="col-compras"></div>
+        </div>
+
+        <div class="kanban-column operation" data-stage="Produção">
+            <div class="column-header">
+                <h2>Produção <span class="card-count">0</span></h2>
+                <div class="column-value"></div>
+            </div>
+            <div class="column-content" id="col-producao"></div>
+        </div>
+
+        <div class="kanban-column success" data-stage="Entregue">
+            <div class="column-header">
+                <h2>Entregue <span class="card-count">0</span></h2>
+                <div class="column-value"></div>
+            </div>
+            <div class="column-content" id="col-entregue"></div>
+        </div>
+
+    </main>
+
+    <!-- Modal para Novo Card -->
+    <div id="modal-add" class="modal-overlay hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Adicionar Novo Card</h3>
+                <button id="btn-close-modal" class="btn-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="form-add-lead">
+                    <div class="form-group">
+                        <label>Nome / Projeto</label>
+                        <input type="text" id="input-nome" required placeholder="Ex: João Silva - Varanda">
+                    </div>
+                    <div class="form-group">
+                        <label>Telefone</label>
+                        <input type="text" id="input-telefone" placeholder="(11) 99999-9999">
+                    </div>
+                    <div class="form-group">
+                        <label>Detalhes (Opcional)</label>
+                        <textarea id="input-notas" rows="3" placeholder="Informações do projeto, necessidades, etc."></textarea>
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="btn-primary" id="btn-save">Salvar Card</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal para Editar Card (Completo) -->
+    <div id="modal-edit" class="modal-overlay hidden">
+        <div class="modal-content modal-content-wide">
+            <div class="modal-header">
+                <h3>Detalhes da Negociação</h3>
+                <button id="btn-close-edit" class="btn-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="form-edit-lead">
+                    <input type="hidden" id="edit-id">
+
+                    <!-- Seção: Identificação -->
+                    <div class="form-section">
+                        <div class="form-section-title">Identificação</div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Nome / Projeto</label>
+                                <input type="text" id="edit-nome" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Telefone</label>
+                                <input type="text" id="edit-telefone">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Estágio do Funil</label>
+                                <select id="edit-etapa">
+                                    <option value="Novo lead">Novo lead</option>
+                                    <option value="Negociação">Negociação</option>
+                                    <option value="Envio de Proposta">Envio de Proposta</option>
+                                    <option value="Fechado">Fechado</option>
+                                    <option value="Compras">Compras</option>
+                                    <option value="Produção">Produção</option>
+                                    <option value="Entregue">Entregue</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Seção: Etiquetas -->
+                    <div class="form-section">
+                        <div class="form-section-title">Etiquetas</div>
+                        <div class="form-checkboxes" id="label-checkboxes">
+                            <label class="check-item check-label">
+                                <input type="checkbox" name="etiqueta" value="Arquiteto">
+                                <span>🏗️ Arquiteto</span>
+                            </label>
+                            <label class="check-item check-label">
+                                <input type="checkbox" name="etiqueta" value="Construtora">
+                                <span>🏢 Construtora</span>
+                            </label>
+                            <label class="check-item check-label">
+                                <input type="checkbox" name="etiqueta" value="Fornecedor">
+                                <span>📦 Fornecedor</span>
+                            </label>
+                            <label class="check-item check-label">
+                                <input type="checkbox" name="etiqueta" value="Tem projeto">
+                                <span>📋 Tem projeto</span>
+                            </label>
+                            <label class="check-item check-label">
+                                <input type="checkbox" name="etiqueta" value="Lead importante">
+                                <span>⭐ Lead importante</span>
+                            </label>
+                            <label class="check-item check-label">
+                                <input type="checkbox" name="etiqueta" value="Residencial">
+                                <span>🏠 Residencial</span>
+                            </label>
+                            <label class="check-item check-label">
+                                <input type="checkbox" name="etiqueta" value="Comercial">
+                                <span>🏬 Comercial</span>
+                            </label>
+                        </div>
+                        <!-- Etiqueta personalizada -->
+                        <div style="margin-top: 10px; display: flex; gap: 8px; align-items: center;">
+                            <input type="text" id="custom-label-input" placeholder="+ Nova etiqueta..." style="flex:1; font-size:12px;">
+                            <button type="button" id="btn-add-label" class="btn-primary" style="padding: 6px 12px; font-size: 12px;">Adicionar</button>
+                        </div>
+                    </div>
+
+                    <!-- Seção: Detalhes do Local -->
+                    <div class="form-section">
+                        <div class="form-section-title">Detalhes do Projeto</div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Status do Local</label>
+                                <select id="edit-local">
+                                    <option value="">-- Selecione --</option>
+                                    <option value="Em obras">🚧 Em obras</option>
+                                    <option value="Pronto para instalação">✅ Pronto para instalação</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Ambiente</label>
+                                <select id="edit-ambiente">
+                                    <option value="">-- Selecione --</option>
+                                    <option value="Externo">🌳 Externo</option>
+                                    <option value="Interno">🏠 Interno</option>
+                                    <option value="Ambos">🔀 Ambos</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Data Prevista para Entrega</label>
+                                <input type="date" id="edit-data-entrega">
+                            </div>
+                            <div class="form-group">
+                                <label>Orçamento (R$)</label>
+                                <input type="number" id="edit-orcamento" placeholder="0,00" min="0" step="0.01">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Valor Recebido (R$)</label>
+                                <input type="number" id="edit-valor-recebido" placeholder="0,00" min="0" step="0.01">
+                            </div>
+                            <div class="form-group">
+                                <label>Saldo Devedor (R$)</label>
+                                <input type="number" id="edit-saldo-devedor" class="input-readonly-calc" placeholder="0,00" step="0.01" readonly>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label style="display: block; margin-top: 10px; font-weight: bold; color: #94a3b8; font-size: 13px;">🖼️ Adicionar nova(s) imagem(ns) (Upload ImgBB)</label>
+                                <input type="file" id="edit-img-upload" accept="image/*" multiple style="padding: 5px;">
+                                <div id="edit-img-preview" style="margin-top: 5px; font-size: 12px; display: flex; flex-wrap: wrap;"></div>
+                                <input type="text" id="edit-img-url" class="baquet-crm-input" style="margin-top:5px; font-size:12px; color:#4b5563;" placeholder="Link das imagens (você pode apagar/editar URLs manualmente aqui)">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Seção: Agenda & Logística -->
+                    <div class="form-section">
+                        <div class="form-section-title">📅 Agenda & Logística</div>
+                        <div class="form-group">
+                            <label>📍 Endereço Completo</label>
+                            <input type="text" id="edit-endereco" placeholder="Rua, nº, bairro, cidade — abre no Maps">
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label style="color: #4ade80;">🟢 Visita Técnica</label>
+                                <input type="datetime-local" id="edit-data-visita">
+                            </div>
+                            <div class="form-group">
+                                <label style="color: #22c55e;">🟩 Instalação</label>
+                                <input type="datetime-local" id="edit-data-instalacao">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Seção: Serviços Necessários -->
+                    <div class="form-section">
+                        <div class="form-section-title">O que precisa</div>
+                        <div class="form-checkboxes">
+                            <label class="check-item">
+                                <input type="checkbox" name="servico" value="Vertical"> 
+                                <span>🌿 Vertical</span>
+                            </label>
+                            <label class="check-item">
+                                <input type="checkbox" name="servico" value="Vasos"> 
+                                <span>🪴 Vasos</span>
+                            </label>
+                            <label class="check-item">
+                                <input type="checkbox" name="servico" value="Manutenção"> 
+                                <span>🔧 Manutenção</span>
+                            </label>
+                            <label class="check-item">
+                                <input type="checkbox" name="servico" value="Paisagismo"> 
+                                <span>🌸 Paisagismo</span>
+                            </label>
+                            <label class="check-item">
+                                <input type="checkbox" name="servico" value="Plantas"> 
+                                <span>🌱 Plantas</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Seção: Medidas e Notas -->
+                    <div class="form-section">
+                        <div class="form-section-title">Medidas / Quantidades</div>
+                        <div class="form-group">
+                            <textarea id="edit-medidas" rows="2" placeholder="Ex: Parede 3m x 2m, 5 vasos Ø30cm..."></textarea>
+                        </div>
+                        <div class="form-section-title" style="margin-top: 12px;">🛒 Construtor de Orçamento (Compras)</div>
+                        <div class="budget-builder-container" style="background: #f9fafb; color: #111827; padding: 10px; border-radius: 6px; border: 1px solid #e5e7eb; margin-bottom: 15px;">
+                            
+                            <!-- Formulário Rápido para Adicionar Itens -->
+                            <div id="budget-add-form" style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; align-items: flex-end; padding-bottom: 12px; border-bottom: 1px dashed #d1d5db;">
+                                <div style="flex: 2; min-width: 120px;">
+                                    <label style="font-size: 10px; margin-bottom: 2px;">Nome do Item / Serviço</label>
+                                    <input type="text" id="budget-item-name" placeholder="Ex: Vaso Vietnamita" style="font-size: 12px; padding: 6px;">
+                                </div>
+                                <div style="flex: 2; min-width: 120px;">
+                                    <label style="font-size: 10px; margin-bottom: 2px;">Fornecedor</label>
+                                    <select id="budget-item-supplier" style="font-size: 12px; padding: 6px;">
+                                        <option value="">Carregando...</option>
+                                    </select>
+                                </div>
+                                <div style="flex: 1; min-width: 70px;">
+                                    <label style="font-size: 10px; margin-bottom: 2px;">Qtd (m² ou un)</label>
+                                    <input type="number" id="budget-item-qtd" value="1" step="0.01" style="font-size: 12px; padding: 6px;">
+                                </div>
+                                <div style="flex: 1; min-width: 80px;">
+                                    <label style="font-size: 10px; margin-bottom: 2px;">Custo (R$)</label>
+                                    <input type="number" id="budget-item-cost" placeholder="0.00" step="0.01" style="font-size: 12px; padding: 6px;">
+                                </div>
+                                <div style="flex: 1; min-width: 80px;">
+                                    <label style="font-size: 10px; margin-bottom: 2px;">Venda (R$)</label>
+                                    <input type="number" id="budget-item-price" placeholder="0.00" step="0.01" style="font-size: 12px; padding: 6px;">
+                                </div>
+                                <div>
+                                    <button type="button" id="btn-add-budget-item" class="btn-primary" style="font-size: 11px; padding: 6px 12px;">Adicionar</button>
+                                </div>
+                            </div>
+
+                            <!-- Tabela de Itens -->
+                            <div class="table-responsive" style="max-height: 200px; overflow-y: auto;">
+                                <table id="budget-table" style="width: 100%; font-size: 11px; border-collapse: collapse;">
+                                    <thead>
+                                        <tr style="border-bottom: 1px solid #d1d5db; text-align: left;">
+                                            <th style="padding: 5px;">Item</th>
+                                            <th style="padding: 5px;">Fornecedor</th>
+                                            <th style="padding: 5px;">Qtd</th>
+                                            <th style="padding: 5px;">Custo Total</th>
+                                            <th style="padding: 5px;">Venda Total</th>
+                                            <th style="padding: 5px;">Ação</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="budget-tbody">
+                                        <!-- Itens inseridos via JS -->
+                                    </tbody>
+                                </table>
+                            </div>
+                            
+                            <!-- Totais -->
+                            <div style="margin-top: 10px; display: flex; justify-content: space-between; align-items: center;">
+                                <div style="font-size: 11px; color: #6b7280;">
+                                    *Custo não é visível pro cliente
+                                </div>
+                                <div style="font-weight: bold; font-size: 13px;">
+                                    Custo: <span id="budget-total-custo" style="color: #dc2626; margin-right: 15px;">R$ 0,00</span>
+                                    Venda: <span id="budget-total-venda" style="color: #10b981;">R$ 0,00</span>
+                                </div>
+                            </div>
+                            
+                            <!-- Storage invisível para o Backend -->
+                            <input type="hidden" id="edit-json-orcamento">
+                        </div>
+                        <div class="form-section-title" style="margin-top: 12px;">Notas e Histórico</div>
+                        <div class="form-group">
+                            <textarea id="edit-notas" rows="3" placeholder="Registro de conversas, anotações..."></textarea>
+                        </div>
+                    </div>
+
+                    <div class="form-actions" style="justify-content: space-between;">
+                        <button type="button" id="btn-delete" class="btn-danger">Excluir Card</button>
+                        <div style="display: flex; gap: 10px;">
+                            <button type="button" id="btn-send-financeiro" class="btn-primary" style="background-color: #2563eb; display: none;">💰 Fechamento</button>
+                            <button type="button" id="btn-wa-link" class="btn-whatsapp" style="display: none;">💬 Copiar Número</button>
+                            <button type="submit" class="btn-primary" id="btn-save-edit">Salvar Alterações</button>
+                        </div>
+                    </div>
+                </form>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- Template do Card (invisível, usado via JS) -->
+    <template id="card-template">
+        <div class="kanban-card" data-id="">
+            <div class="card-header">
+                <h4 class="card-title"></h4>
+                <div class="card-options">···</div>
+            </div>
+            <div id="alert-badge" style="display:none; font-size:10px; font-weight:bold; background:#fee2e2; color:#b91c1c; padding:2px 6px; border-radius:4px; margin-bottom:5px; width:fit-content;">Pendente</div>
+
+            <div class="card-body">
+                <p class="card-phone"></p>
+                <div class="card-tags"></div>
+                <p class="card-notes"></p>
+            </div>
+            <div class="card-footer">
+                <span class="card-deadline"></span>
+                <span class="card-atendente" style="font-size: 10px; color: #6b7280; font-weight: 600; margin-left: auto;"></span>
+            </div>
+        </div>
+    </template>
+
+    <!-- Modal de Consolidação -->
+    <div id="modal-consolidacao" class="modal-overlay hidden">
+        <div class="modal-content modal-content-wide">
+            <div class="modal-header">
+                <h3>Painel de Consolidação</h3>
+                <button id="btn-close-consolidacao" class="btn-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div style="display:flex; gap:10px; margin-bottom:15px;">
+                    <button class="btn-primary btn-tab-consol active" data-tab="tab-compras" style="background-color:#10b981;">🛒 Lista de Compras</button>
+                    <button class="btn-primary btn-tab-consol" data-tab="tab-contatos" style="background-color:#4b5563;">👥 Extrator de Contatos</button>
+                </div>
+                
+                <div id="tab-compras" class="tab-content-consol">
+                    <p style="font-size:12px; color:#6b7280; margin-bottom:10px;">Esta lista agrega os materiais de todos os projetos que estão atualmente na coluna <strong>"Compras"</strong>.</p>
+                    <div id="lista-compras-container" style="background:#f9fafb; padding:15px; border-radius:8px; min-height:150px; border: 1px solid #e5e7eb;"></div>
+                </div>
+
+                <div id="tab-contatos" class="tab-content-consol" style="display:none;">
+                    <div style="display:flex; gap:10px; align-items:center; margin-bottom:15px;">
+                        <label style="font-size:13px; font-weight:bold;">Filtrar por Etiqueta:</label>
+                        <select id="sel-consol-etiqueta" style="padding:8px; border-radius:6px; border:1px solid #d1d5db; flex:1;">
+                            <option value="">-- Selecione a Etiqueta --</option>
+                            <option value="Arquiteto">Arquiteto</option>
+                            <option value="Construtora">Construtora</option>
+                            <option value="Fornecedor">Fornecedor</option>
+                            <option value="Tem projeto">Tem projeto</option>
+                            <option value="Lead importante">Lead importante</option>
+                            <option value="Residencial">Residencial</option>
+                            <option value="Comercial">Comercial</option>
+                        </select>
+                        <button id="btn-gerar-contatos" class="btn-primary" style="background:#2563eb;">Gerar Lista</button>
+                    </div>
+                    <textarea id="txt-consol-contatos" rows="10" style="width:100%; padding:12px; border-radius:8px; border:1px solid #d1d5db; font-family:monospace; resize:vertical; box-sizing:border-box;" readonly placeholder="Os contatos aparecerão aqui em formato texto, prontos para copiar..."></textarea>
+                    <button id="btn-copy-contatos" class="btn-primary" style="margin-top:10px; width:100%; background:#10b981;">📋 Copiar Todos os Contatos</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('sw.js');
+            });
+            let refreshing = false;
+            navigator.serviceWorker.addEventListener('controllerchange', () => {
+                if (!refreshing) {
+                    refreshing = true;
+                    window.location.reload();
+                }
+            });
+        }
+    </script>
+</body>
+</html>
+< ! - -   T r i g g e r   b u i l d   - - >  
+ 
